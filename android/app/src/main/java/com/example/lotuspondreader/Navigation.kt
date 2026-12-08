@@ -183,7 +183,7 @@ fun MainNavigation(
             NavigationRail(
                 modifier = Modifier.safeDrawingPadding(),
                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                contentColor = MaterialTheme.colorScheme.onBackground
             ) {
                 Spacer(Modifier.weight(1f))
                 items.forEachIndexed { index, item ->
@@ -198,11 +198,11 @@ fun MainNavigation(
                         label = { Text(item) },
                         selected = selectedItem == index,
                         colors = NavigationRailItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
-                            selectedTextColor = MaterialTheme.colorScheme.onPrimary,
-                            unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
-                            indicatorColor = MaterialTheme.colorScheme.onPrimary
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                            selectedTextColor = MaterialTheme.colorScheme.onBackground,
+                            unselectedTextColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                            indicatorColor = MaterialTheme.colorScheme.primary
                         ),
                         onClick = {
                             selectedItem = index
