@@ -435,7 +435,7 @@ fun MainNavigation(
             navigationBarContainerColor = MaterialTheme.colorScheme.primary,
             navigationBarContentColor = MaterialTheme.colorScheme.onPrimary,
             navigationRailContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-            navigationRailContentColor = MaterialTheme.colorScheme.onSurface
+            navigationRailContentColor = MaterialTheme.colorScheme.onBackground
         )
 
         val itemColors = NavigationSuiteDefaults.itemColors(
@@ -447,11 +447,11 @@ fun MainNavigation(
                 indicatorColor = MaterialTheme.colorScheme.onPrimary
             ),
             navigationRailItemColors = NavigationRailItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                unselectedIconColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                selectedTextColor = MaterialTheme.colorScheme.onBackground,
+                unselectedTextColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                indicatorColor = MaterialTheme.colorScheme.primary
             )
         )
 
