@@ -12,8 +12,8 @@ android {
         applicationId = "com.sanbeiji.lotuspondreader"
         minSdk = 31
         targetSdk = 36
-        versionCode = 4         // Increment from 3 to 4
-        versionName = "0.4.0"   // Update from "0.3.0" to "0.4.0"
+        versionCode = 5         // Increment from 4 to 5
+        versionName = "0.5.0"   // Update from "0.4.0" to "0.5.0"
     }
 
     buildTypes {
