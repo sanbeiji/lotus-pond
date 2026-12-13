@@ -5,6 +5,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -16,6 +17,14 @@ import kotlin.math.max
 
 @kotlinx.serialization.Serializable
 private data class DynamicFetchResult(val result: List<String>)
+
+@kotlinx.serialization.Serializable
+private data class ModelInfoResponse(
+    val name: String? = null,
+    val version: String? = null,
+    val displayName: String? = null,
+    val baseModelId: String? = null
+)
 
 class StoryRepository {
 
@@ -39,6 +48,30 @@ class StoryRepository {
 
     private val standardClient = createClient(60)
     private val extendedClient = createClient(180)
+
+    suspend fun resolveModelVersion(apiKey: String, model: String): String {
+        return try {
+            val url = "https://generativelanguage.googleapis.com/v1beta/models/${model}?key=${apiKey}"
+            val response: ModelInfoResponse = standardClient.get(url).body()
+            if (!response.baseModelId.isNullOrBlank()) {
+                response.baseModelId.removePrefix("models/")
+            } else {
+                val cleanName = (response.name ?: model).removePrefix("models/")
+                val ver = response.version
+                if (!ver.isNullOrBlank() && !cleanName.contains(ver)) {
+                    if (cleanName.endsWith("-latest")) {
+                        "${cleanName.removeSuffix("-latest")}-$ver"
+                    } else {
+                        "$cleanName-$ver"
+                    }
+                } else {
+                    cleanName
+                }
+            }
+        } catch (e: Exception) {
+            model
+        }
+    }
 
     suspend fun generateStory(
         apiKey: String,
@@ -78,7 +111,8 @@ class StoryRepository {
                 ?: throw Exception("No content returned from Gemini API")
 
             val parsedStory = parseResponse(responseText)
-            return parsedStory.copy(requiredTerms = requiredTerms)
+            val resolvedModel = response.modelVersion?.takeIf { it.isNotBlank() } ?: resolveModelVersion(apiKey, model)
+            return parsedStory.copy(requiredTerms = requiredTerms, modelUsed = resolvedModel)
         } catch (e: Exception) {
             val msg = e.message ?: "Network request failed"
             val sanitizedMsg = if (apiKey.isNotBlank()) msg.replace(apiKey, "[REDACTED]") else msg
@@ -192,6 +226,98 @@ class StoryRepository {
                 "a hotel in Sun Moon Lake",
                 "a tea plantation in Maokong"
             )
+
+            val relationship: String
+            val emotion: String
+            val motivation: String
+            val twist: String
+
+            if (genre.equals("Music", ignoreCase = true)) {
+                val relationships = listOf(
+                    "a regular member of the orchestra",
+                    "a featured guest soloist",
+                    "a dedicated music student practicing at the hall",
+                    "a private music teacher coaching a student",
+                    "a chamber musician rehearsing with their ensemble",
+                    "a musician auditioning for a seat in the orchestra"
+                )
+
+                val emotions = listOf(
+                    "feeling a mix of stage fright and excitement",
+                    "feeling exhausted after hours of intense individual practice",
+                    "feeling inspired by a beautiful phrase in the score",
+                    "feeling frustrated by a technically challenging passage",
+                    "feeling proud of their student's progress",
+                    "feeling collaborative and eager to work with fellow musicians"
+                )
+
+                val motivations = listOf(
+                    "striving to master a difficult solo passage before the concert",
+                    "trying to find the perfect phrasing or interpretation for a piece",
+                    "preparing their instrument and sheet music for a critical rehearsal",
+                    "collaborating with a colleague to synchronize their playing",
+                    "mentoring a student to help them overcome a musical hurdle",
+                    "warming up thoroughly before going on stage"
+                )
+
+                val twists = listOf(
+                    "a string suddenly snaps right before a run-through",
+                    "misplacing their marked sheet music or performance score",
+                    "a sudden disagreement with the conductor or stand partner about tempo",
+                    "discovering a minor crack or mechanical issue with their instrument",
+                    "realizing they forgot their rosin, shoulder rest, or key accessory",
+                    "the rehearsal room being double-booked with another ensemble"
+                )
+
+                relationship = relationships.random()
+                emotion = emotions.random()
+                motivation = motivations.random()
+                twist = twists.random()
+            } else {
+                val relationships = listOf(
+                    "a local resident who knows everyone in the area",
+                    "a shop owner or vendor working on-site",
+                    "a traveler visiting this location for the very first time",
+                    "someone returning to their childhood hometown after many years away",
+                    "a tourist on a solo weekend adventure",
+                    "an expat trying to adjust to local life in Taiwan",
+                    "someone visiting family or searching for an old friend"
+                )
+
+                val emotions = listOf(
+                    "feeling deeply nostalgic and thoughtful",
+                    "feeling weary from travel but determined to succeed",
+                    "feeling incredibly excited and curious about their surroundings",
+                    "feeling peaceful, relaxed, and mindful",
+                    "feeling slightly anxious or worried about an upcoming decision",
+                    "feeling melancholic yet hopeful about a new beginning",
+                    "feeling inspired, creative, and energetic"
+                )
+
+                val motivations = listOf(
+                    "seeking a quiet moment of reflection away from their busy work life",
+                    "trying to resolve a personal or family dilemma",
+                    "searching for a specific local item, ingredient, or keepsake",
+                    "looking to reconnect with a specific memory from their past",
+                    "hoping to start a new career, project, or hobby",
+                    "simply wandering and taking in the local atmosphere"
+                )
+
+                val twists = listOf(
+                    "a sudden, unexpected heavy rainstorm forcing people to seek shelter together",
+                    "misplacing a small but personally valuable keepsake",
+                    "an unexpected encounter with an old acquaintance or a friendly stranger",
+                    "discovering a hidden, forgotten historical or natural detail about the setting",
+                    "accidentally overhearing a strange, intriguing conversation",
+                    "a minor misunderstanding or humorous mix-up with a local vendor"
+                )
+
+                relationship = relationships.random()
+                emotion = emotions.random()
+                motivation = motivations.random()
+                twist = twists.random()
+            }
+
             val prompt = if (genre.equals("Music", ignoreCase = true)) {
                 val instruments = listOf(
                     "Violin", "Violin", "Violin", "Violin",
@@ -209,18 +335,17 @@ class StoryRepository {
                     "practicing a difficult piece on the <instrument> until late at night",
                     "teaching a young student how to play the <instrument>",
                     "playing in a professional symphony orchestra rehearsal",
-                    "a group of musicians rehearsing chamber music",
+                    "rehearsing chamber music with a string quartet",
                     "auditioning for a prestigious orchestra",
                     "discussing musical interpretation with other musicians",
-                    "musicians discussing a new composition",
                     "Musicians hanging out after the concert"
                 )
                 val activityTemplate = musicalActivities.random()
                 val activity = activityTemplate.replace("<instrument>", selectedInstrument.lowercase())
-                "Return a JSON object with a \"premise\" key containing a short story idea (1 to 2 sentences) in simple English about a professional classical musician who plays the $selectedInstrument. Set the story around or connect it to: $activity. Ensure the character is not always nervous; they can be happy, inspired, tired, or excited. Use very basic words so it is easy to read. Do not use complex language."
+                "Return a JSON object with a \"premise\" key containing a short story idea (1 to 2 sentences) in simple English about a professional classical musician who plays the $selectedInstrument. Set the story around or connect it to: $activity. The protagonist's relationship to the setting is that they are $relationship. Their emotional state is $emotion, and they are $motivation. On occasion, there is a hint of this conflict/event: $twist. Use very basic words so it is easy to read. Do not use complex language."
             } else {
                 val randomSetting = settings.random()
-                "Return a JSON object with a \"premise\" key containing a short story idea (1 to 2 sentences) in simple English for the \"$genre\" genre. Set the story in or connect it to: $randomSetting. Use very basic words so it is easy to read. Do not use complex language."
+                "Return a JSON object with a \"premise\" key containing a short story idea (1 to 2 sentences) in simple English for the \"$genre\" genre. Set the story in or connect it to: $randomSetting. The protagonist's relationship to the setting is that they are $relationship. Their emotional state is $emotion, and they are $motivation. On occasion, there is a hint of this conflict/event: $twist. Use very basic words so it is easy to read. Do not use complex language."
             }
             
             val requestBody = GeminiRequest(
@@ -386,14 +511,33 @@ class StoryRepository {
 
         val sentenceTarget = max(3, ceil(length / 22.0).toInt())
 
-        val novellaInstruction = if (length > 1000) {
+        val structureInstruction = if (length <= 400) {
             """
-            The requested story is a NOVELLA (at least $length characters). 
-            You MUST structure it as a 5-chapter story with distinct scenes for each chapter. 
-            Expand on the world-building, sensory details, internal character thoughts, and extensive dialogue. 
-            DO NOT SUMMARIZE. Write as if you are a professional author.
+            STRUCTURE & ARC REQUIREMENTS:
+            This is a short story (~$length characters).
+            - Focus either on a single, cohesive, well-defined event OR a compelling opening that builds suspense and leaves the reader on a cliffhanger at a key moment.
+            - The story must feel complete or intentionally structured, rather than randomly truncated.
             """.trimIndent()
-        } else ""
+        } else if (length <= 800) {
+            """
+            STRUCTURE & ARC REQUIREMENTS:
+            This is a medium story (~$length characters).
+            - You MUST structure the story with a clear, logical, and continuous narrative arc:
+              1. Opening: Set the scene directly and introduce the character's initial situation.
+              2. Development: Develop the conflict or action.
+              3. Climax: A high-point of tension or action.
+              4. Conclusion: Provide a clear resolution or logical wrap-up.
+            """.trimIndent()
+        } else {
+            """
+            STRUCTURE & ARC REQUIREMENTS:
+            The requested story is a NOVELLA (at least $length characters).
+            - You MUST structure it as a 5-chapter story with distinct scenes for each chapter.
+            - Expand on the world-building, sensory details, internal character thoughts, and extensive dialogue.
+            - DO NOT SUMMARIZE. Write as if you are a professional author.
+            - Ensure there is a continuous, logical narrative arc across the chapters with a setup, rising action, climax, and resolution.
+            """.trimIndent()
+        }
 
         val lengthPriority = if (length > 1000) "ABSOLUTE HIGHEST priority" else "important target"
         val lengthAdjective = if (length > 1000) "AT LEAST" else "approximately"
@@ -410,10 +554,16 @@ class StoryRepository {
                - GEOGRAPHY: Vary the settings across different cities (e.g., Taichung, Tainan, Hualien, Keelung), counties (e.g., Yilan, Pingtung, Nantou), and landscapes (high mountain tea farms, coastal fishing villages, bustling night markets, quiet rural towns).
                - CULTURE: Incorporate a wide range of Taiwanese life, such as temple festivals, traditional arts (like glove puppetry), tea ceremonies, hiking culture, family dynamics, local snacks (小吃), and historical landmarks.
                - SOCIAL NORMS: Reflect authentic Taiwanese social etiquette and daily interactions.
-            4. SKILL LEVEL: Adhere strictly to the $skillLevel level requirements defined above.
+            4. SKILL LEVEL ADHERENCE: Adhere strictly to the $skillLevel level requirements defined above.
+               - RIGOROUS VOCABULARY CONTROL: The vocabulary must NOT exceed the chosen TOCFL band. If the scenario involves complex emotions, conflicts, or twists, you MUST express them using simplified, direct sentence structures and basic vocabulary appropriate for the level. Do not introduce advanced terms.
             5. VOCABULARY INTEGRATION: If specific vocabulary terms are provided ("$requiredTerms"), you MUST include EVERY term at least TWICE in the story. Ensure they are used naturally but frequently enough for the reader to practice them. Integrate them into both narrative and dialogue where appropriate.
             6. STRUCTURE: Break the story into logical sentences. Each sentence must be its own object in the response.
             7. WORD SEGMENTATION: You MUST segment each Mandarin sentence into its constituent words and punctuation marks, returning them in order as a JSON array of strings in the "words" field of the sentence. Segment compound words naturally (e.g. "珍珠奶茶" should be a single word token "珍珠奶茶", "夜市" should be "夜市"). Do not skip any characters or punctuation marks; when combined, the strings in "words" must match "mandarin" exactly.
+
+            CREATIVITY & VARIETY REQUIREMENTS:
+            1. STRIKING OPENINGS: Avoid all generic introductory cliches (e.g. do NOT start with "從前...", "在台灣...", "有一個人叫...", or naming the character in a standard S-V-O sentence). Instead, start directly in media res (in the middle of the action), with a line of dialogue, or with a descriptive/sensory detail of the environment.
+            2. ARC AND DEVELOPMENT:
+            $structureInstruction
 
             OUTPUT FORMAT:
             You must return a valid JSON object with NO OTHER TEXT before or after the JSON. DO NOT include markdown code blocks.
@@ -429,7 +579,6 @@ class StoryRepository {
             }
 
             CRITICAL LENGTH REQUIREMENT:
-            $novellaInstruction
             The user has requested a story of $lengthAdjective $length Mandarin characters.
             To achieve this, you MUST:
             - Generate approximately $sentenceTarget sentences.

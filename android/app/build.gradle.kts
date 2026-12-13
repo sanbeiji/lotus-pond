@@ -12,8 +12,8 @@ android {
         applicationId = "com.sanbeiji.lotuspondreader"
         minSdk = 31
         targetSdk = 36
-        versionCode = 4         // Increment from 3 to 4
-        versionName = "0.4.0"   // Update from "0.3.0" to "0.4.0"
+        versionCode = 5         // Increment from 4 to 5
+        versionName = "0.5.0"   // Update from "0.4.0" to "0.5.0"
     }
 
     buildTypes {
@@ -84,6 +84,12 @@ dependencies {
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+
+  // Adaptive Layouts
+  implementation("androidx.compose.material3.adaptive:adaptive")
+  implementation("androidx.compose.material3.adaptive:adaptive-layout")
+  implementation("androidx.compose.material3.adaptive:adaptive-navigation")
+  implementation("androidx.compose.material3:material3-adaptive-navigation-suite")
 
   // Room
   implementation(libs.room.runtime)

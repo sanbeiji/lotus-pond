@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 data class StoryResponse(
     val title: String,
     val sentences: List<Sentence>,
-    val requiredTerms: String = ""
+    val requiredTerms: String = "",
+    val modelUsed: String? = null
 )
 
 @Serializable
@@ -44,5 +45,6 @@ data class UserSettings(
     val useGeminiTts: Boolean = false,
     val geminiTtsVoiceStyle: String = "standard",
     val voiceGender: String = "female",
-    val wearOsStoryLevel: String = "Novice 1"
+    val wearOsStoryLevel: String = "Novice 1",
+    val readerStyle: String = "sentence"
 )
