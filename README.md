@@ -8,6 +8,18 @@ Lotus Pond Reader is an AI-powered tool that uses the Google Gemini API to gener
 
 The name is inspired by the **Lotus Pond (蓮池潭)** in Kaohsiung, Taiwan—a place famous for its temples, pagodas, and vibrant traditional culture. This app aims to provide a similarly immersive experience for mastering the beauty of Taiwanese Mandarin.
 
+## 📸 Screenshots
+
+### Android Tablet (Adaptive Two-Column Layout)
+| Story Reader & History | Create a Story |
+| :---: | :---: |
+| ![Tablet Story Reader](docs/screenshots/tablet-reader.png) | ![Tablet Create Story](docs/screenshots/tablet-create.png) |
+
+### Android Phone & Web
+| Phone — Create | Phone — Reader | Phone — Settings (Dark) | Web — Mobile (Dark) |
+| :---: | :---: | :---: | :---: |
+| ![Phone Create Story](docs/screenshots/phone-create.png) | ![Phone Story Reader](docs/screenshots/phone-reader.png) | ![Phone Settings Dark Mode](docs/screenshots/phone-settings-dark.png) | ![Web Mobile Dark Mode](docs/screenshots/web-mobile-dark.png) |
+
 ## 🚀 Try it out
 
 ### 🔑 Mandatory API key
