@@ -273,4 +273,245 @@ class StoryRepositoryTest {
             )
         }
     }
+
+    @Test
+    fun generateStory_requestConfig_setsResponseSchemaAndOmitsLowTokenCap() = runBlocking {
+        var capturedBody = ""
+
+        val mockClient = createMockClient { request ->
+            capturedBody = readRequestBody(request)
+            jsonResponse(
+                request,
+                """
+                {
+                  "modelVersion": "gemini-2.5-flash-lite",
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "text": "{\"title\":\"測試\",\"sentences\":[{\"mandarin\":\"你好。\",\"words\":[\"你好\",\"。\"]}]}"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        }
+
+        val repo = StoryRepository(standardClient = mockClient, extendedClient = mockClient)
+        repo.generateStory(
+            apiKey = "test-key",
+            model = "gemini-flash-lite-latest",
+            plot = "Greeting in Kaohsiung",
+            skillLevel = "Novice 1",
+            length = 1000,
+            requiredTerms = ""
+        )
+
+        assertTrue("Expected responseSchema in request body", capturedBody.contains("\"responseSchema\""))
+        assertTrue(capturedBody.contains("\"title\""))
+        assertTrue(capturedBody.contains("\"sentences\""))
+        assertTrue(capturedBody.contains("\"mandarin\""))
+        assertTrue(capturedBody.contains("\"words\""))
+        assertFalse("Should not hardcode low maxOutputTokens cap", capturedBody.contains("\"maxOutputTokens\""))
+    }
+
+    @Test
+    fun generateStory_truncatedJsonWithWordsArray_recoversSentencesAndWords() = runBlocking {
+        val mockClient = createMockClient { request ->
+            jsonResponse(
+                request,
+                """
+                {
+                  "modelVersion": "gemini-2.5-flash-lite",
+                  "candidates": [
+                    {
+                      "finishReason": "MAX_TOKENS",
+                      "content": {
+                        "parts": [
+                          {
+                            "text": "{\"title\":\"臺南漫遊\",\"sentences\":[{\"mandarin\":\"今天陽光很好。\",\"words\":[\"今天\",\"陽光\",\"很好\",\"。\"]},{\"mandarin\":\"我說：\\\"真舒服。\\\"\",\"words\":[\"我\",\"說\",\"：\",\"真\",\"舒服\",\"。\"]},{\"mandarin\":\"還沒"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        }
+
+        val repo = StoryRepository(standardClient = mockClient, extendedClient = mockClient)
+        val result = repo.generateStory(
+            apiKey = "test-key",
+            model = "gemini-flash-lite-latest",
+            plot = "Sunny walk in Tainan",
+            skillLevel = "A2 (Foundation)",
+            length = 1000,
+            requiredTerms = ""
+        )
+
+        assertEquals("臺南漫遊 [Truncated]", result.title)
+        assertEquals(2, result.sentences.size)
+        assertEquals("今天陽光很好。", result.sentences[0].mandarin)
+        assertEquals(listOf("今天", "陽光", "很好", "。"), result.sentences[0].words)
+        assertEquals("我說：\"真舒服。\"", result.sentences[1].mandarin)
+        assertEquals(listOf("我", "說", "：", "真", "舒服", "。"), result.sentences[1].words)
+    }
+
+    @Test
+    fun generateStory_maxTokensWithEmptyContent_surfacesFinishReason() = runBlocking {
+        val mockClient = createMockClient { request ->
+            jsonResponse(
+                request,
+                """
+                {
+                  "modelVersion": "gemini-2.5-flash",
+                  "candidates": [
+                    {
+                      "finishReason": "MAX_TOKENS",
+                      "content": {
+                        "parts": []
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        }
+
+        val repo = StoryRepository(standardClient = mockClient, extendedClient = mockClient)
+        try {
+            repo.generateStory(
+                apiKey = "test-key",
+                model = "gemini-flash-latest",
+                plot = "Long novella",
+                skillLevel = "B4 (Upper Intermediate)",
+                length = 1000,
+                requiredTerms = ""
+            )
+            fail("Expected exception for MAX_TOKENS with empty content")
+        } catch (e: Exception) {
+            val msg = e.message ?: ""
+            assertTrue("Expected MAX_TOKENS in message, got: $msg", msg.contains("MAX_TOKENS"))
+        }
+    }
+
+    @Test
+    fun fetchDynamicContent_setsResponseSchemaAndParsesResult() = runBlocking {
+        var capturedBody = ""
+
+        val mockClient = createMockClient { request ->
+            capturedBody = readRequestBody(request)
+            jsonResponse(
+                request,
+                """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "text": "{\"result\":[\"Nǐ hǎo.\",\"Xièxie.\"]}"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        }
+
+        val repo = StoryRepository(standardClient = mockClient, extendedClient = mockClient)
+        val result = repo.fetchDynamicContent(
+            apiKey = "test-key",
+            model = "gemini-flash-lite-latest",
+            type = "pinyin",
+            sentences = listOf("你好。", "謝謝。")
+        )
+
+        assertTrue("Expected responseSchema in request body", capturedBody.contains("\"responseSchema\""))
+        assertTrue(capturedBody.contains("\"result\""))
+        assertFalse("Should not hardcode low maxOutputTokens cap", capturedBody.contains("\"maxOutputTokens\""))
+        assertEquals(listOf("Nǐ hǎo.", "Xièxie."), result)
+    }
+
+    @Test
+    fun generateGenrePrompt_setsPremiseSchemaAndReturnsCleanText() = runBlocking {
+        var capturedBody = ""
+
+        val mockClient = createMockClient { request ->
+            capturedBody = readRequestBody(request)
+            jsonResponse(
+                request,
+                """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "text": "{\"premise\":\"A traveler visits his grandmother's tea farm in Maokong.\"}"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        }
+
+        val repo = StoryRepository(standardClient = mockClient, extendedClient = mockClient)
+        val result = repo.generateGenrePrompt(
+            apiKey = "test-key",
+            genre = "Daily Life"
+        )
+
+        assertTrue("Expected responseSchema in request body", capturedBody.contains("\"responseSchema\""))
+        assertTrue("Expected premise property in schema", capturedBody.contains("\"premise\""))
+        assertFalse("Should not use dynamic content result schema", capturedBody.contains("\"result\""))
+        assertEquals("A traveler visits his grandmother's tea farm in Maokong.", result)
+    }
+
+    @Test
+    fun generateGenrePrompt_arrayPayloadFallback_extractsCleanText() = runBlocking {
+        val mockClient = createMockClient { request ->
+            jsonResponse(
+                request,
+                """
+                {
+                  "candidates": [
+                    {
+                      "content": {
+                        "parts": [
+                          {
+                            "text": "{\"result\":[\"A worried traveler visits Maokong.\"]}"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        }
+
+        val repo = StoryRepository(standardClient = mockClient, extendedClient = mockClient)
+        val result = repo.generateGenrePrompt(
+            apiKey = "test-key",
+            genre = "Daily Life"
+        )
+
+        assertEquals("A worried traveler visits Maokong.", result)
+        assertFalse(result.contains("{"))
+        assertFalse(result.contains("}"))
+        assertFalse(result.contains("["))
+        assertFalse(result.contains("]"))
+        assertFalse(result.contains("result:"))
+    }
 }

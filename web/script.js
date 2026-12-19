@@ -708,8 +708,8 @@ async function handleGenerate(e) {
     
     try {
         const prompt = buildPrompt(plot, skillLevel, length, requiredTerms);
-        const result = await callGemini(prompt);
-        const storyData = parseResponse(result);
+        const result = await callGemini(prompt, null, STORY_RESPONSE_SCHEMA);
+        const storyData = parseResponse(result, lastResponseFinishReason);
         storyData.requiredTerms = requiredTerms;
         storyData.modelUsed = lastResponseModelVersion || await resolveModelVersion(state.selectedModel || 'gemini-flash-lite-latest');
         
@@ -890,7 +890,7 @@ async function generateGenrePrompt(genre) {
     
     try {
         // Force gemini-flash-lite-latest as mandated by requirements
-        const result = await callGemini(prompt, 'gemini-flash-lite-latest');
+        const result = await callGemini(prompt, 'gemini-flash-lite-latest', GENRE_PROMPT_SCHEMA);
         let cleaned = result.trim();
         
         cleaned = cleaned.replace(/^```(json)?\s*|\s*```$/gi, '').trim();
@@ -900,11 +900,14 @@ async function generateGenrePrompt(genre) {
             try {
                 const parsed = JSON.parse(cleaned);
                 const keys = Object.keys(parsed);
-                if (keys.length > 0) {
-                    const value = parsed[keys[0]];
-                    if (typeof value === 'string') {
-                        cleaned = value;
-                    }
+                const value = typeof parsed.premise === 'string'
+                    ? parsed.premise
+                    : (keys.length > 0 ? parsed[keys[0]] : undefined);
+                if (typeof value === 'string') {
+                    cleaned = value;
+                } else if (Array.isArray(value)) {
+                    const joined = value.filter(v => typeof v === 'string').map(v => v.trim()).join(' ').trim();
+                    if (joined) cleaned = joined;
                 }
             } catch (e) {
                 // Not valid JSON (e.g. raw text in braces), strip the braces
@@ -1013,14 +1016,64 @@ To achieve this, you MUST:
 Plot for the story: ${plot}`;
 }
 
-async function callGemini(prompt, forceModel = null) {
+const STORY_RESPONSE_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+        title: { type: 'STRING' },
+        sentences: {
+            type: 'ARRAY',
+            items: {
+                type: 'OBJECT',
+                properties: {
+                    mandarin: { type: 'STRING' }
+                },
+                required: ['mandarin']
+            }
+        }
+    },
+    required: ['title', 'sentences']
+};
+
+const DYNAMIC_CONTENT_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+        result: {
+            type: 'ARRAY',
+            items: { type: 'STRING' }
+        }
+    },
+    required: ['result']
+};
+
+const GENRE_PROMPT_SCHEMA = {
+    type: 'OBJECT',
+    properties: {
+        premise: { type: 'STRING' }
+    },
+    required: ['premise']
+};
+
+let lastResponseFinishReason = null;
+
+async function callGemini(prompt, forceModel = null, responseSchema = null) {
     const model = forceModel || state.selectedModel || 'gemini-flash-lite-latest';
     const url = `${API_BASE}/models/${model}:generateContent?key=${state.apiKey}`;
     
-    const timeoutMs = model === 'gemini-flash-latest' ? 180000 : 60000;
+    const timeoutMs = model === 'gemini-flash-latest' ? 180000 : 120000;
     const controller = new AbortController();
     const timerId = setTimeout(() => controller.abort(), timeoutMs);
+    lastResponseFinishReason = null;
     
+    const generationConfig = {
+        temperature: 0.7,
+        topK: 40,
+        topP: 0.95,
+        responseMimeType: "application/json"
+    };
+    if (responseSchema) {
+        generationConfig.responseSchema = responseSchema;
+    }
+
     try {
         const response = await fetch(url, {
             method: 'POST',
@@ -1028,13 +1081,7 @@ async function callGemini(prompt, forceModel = null) {
             signal: controller.signal,
             body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: {
-                    temperature: 0.7,
-                    topK: 40,
-                    topP: 0.95,
-                    maxOutputTokens: 8192,
-                    responseMimeType: "application/json"
-                }
+                generationConfig
             })
         });
         
@@ -1054,8 +1101,12 @@ async function callGemini(prompt, forceModel = null) {
             throw new Error('API returned no candidates. Please verify content safety and API limits.');
         }
         const candidate = data.candidates[0];
+        lastResponseFinishReason = candidate.finishReason || null;
         if (!candidate.content || !candidate.content.parts || candidate.content.parts.length === 0) {
-            throw new Error(`API returned empty content. Finish reason: ${candidate.finishReason || 'Unknown'}`);
+            if (lastResponseFinishReason === 'MAX_TOKENS') {
+                throw new Error('The AI hit its output token limit before returning content (finishReason: MAX_TOKENS).');
+            }
+            throw new Error(`API returned empty content. Finish reason: ${lastResponseFinishReason || 'Unknown'}`);
         }
         return candidate.content.parts[0].text;
     } catch (err) {
@@ -1070,7 +1121,7 @@ async function callGemini(prompt, forceModel = null) {
     }
 }
 
-function parseResponse(text) {
+function parseResponse(text, finishReason = null) {
     try {
         let start = text.indexOf('{');
         let end = text.lastIndexOf('}');
@@ -1084,17 +1135,30 @@ function parseResponse(text) {
         }
 
         console.warn("Response appears truncated or invalid. Attempting partial recovery...");
-        const sentenceRegex = /\{\s*"mandarin"\s*:\s*"(.*?)"/gs;
+        const sentenceRegex = /\{\s*"mandarin"\s*:\s*"((?:\\.|[^"\\])*)"/g;
         
         const sentences = [];
         let match;
         while ((match = sentenceRegex.exec(text)) !== null) {
-            sentences.push({ mandarin: match[1] });
+            let mandarin = match[1];
+            try {
+                mandarin = JSON.parse(`"${match[1]}"`);
+            } catch (e) {
+                mandarin = match[1].replace(/\\"/g, '"').replace(/\\n/g, '\n');
+            }
+            sentences.push({ mandarin });
         }
 
         if (sentences.length > 0) {
-            const titleMatch = /"title"\s*:\s*"([^"]*)"/.exec(text);
-            const title = titleMatch ? titleMatch[1] : "Recovered Story (Incomplete)";
+            const titleMatch = /"title"\s*:\s*"((?:\\.|[^"\\])*)"/.exec(text);
+            let title = "Recovered Story (Incomplete)";
+            if (titleMatch) {
+                try {
+                    title = JSON.parse(`"${titleMatch[1]}"`);
+                } catch (e) {
+                    title = titleMatch[1];
+                }
+            }
             
             showError("The story was so long it was cut off by the AI's limit, but we recovered " + sentences.length + " sentences for you.");
             
@@ -1104,10 +1168,18 @@ function parseResponse(text) {
             };
         }
 
+        if (finishReason === 'MAX_TOKENS') {
+            throw new Error('The AI hit its output token limit before finishing the story (finishReason: MAX_TOKENS). Try a shorter length or switch models.');
+        }
+
         throw new Error('Could not find any valid story sentences in the response.');
     } catch (e) {
         console.error('JSON Parse/Recovery Error:', e, text);
-        throw new Error('Failed to parse AI response. The story may be too long for the AI to finish. Try a shorter length.');
+        if (finishReason === 'MAX_TOKENS' && e.message && e.message.includes('MAX_TOKENS')) {
+            throw e;
+        }
+        const reasonSuffix = finishReason ? ` (finishReason: ${finishReason})` : '';
+        throw new Error(`Failed to parse AI response. The story may be too long for the AI to finish. Try a shorter length.${reasonSuffix}`);
     }
 }
 
@@ -1278,7 +1350,7 @@ async function checkAndFetchMissing(type) {
             prompt = `Generate natural English translations for the following Traditional Mandarin sentences. Return ONLY a valid JSON object with a "result" key containing an array of strings corresponding exactly 1-to-1 with the input sentences: ${JSON.stringify(sentencesArr)}`;
         }
 
-        const rawResult = await callGemini(prompt, 'gemini-flash-lite-latest');
+        const rawResult = await callGemini(prompt, 'gemini-flash-lite-latest', DYNAMIC_CONTENT_SCHEMA);
         let cleaned = rawResult.replace(/```json/g, '').replace(/```/g, '').trim();
         let start = cleaned.indexOf('{');
         let end = cleaned.lastIndexOf('}');

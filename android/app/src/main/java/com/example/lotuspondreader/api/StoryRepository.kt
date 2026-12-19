@@ -32,7 +32,7 @@ private data class ModelInfoResponse(
 )
 
 class StoryRepository(
-    private val standardClient: HttpClient = createDefaultClient(60),
+    private val standardClient: HttpClient = createDefaultClient(120),
     private val extendedClient: HttpClient = createDefaultClient(180)
 ) {
 
@@ -40,7 +40,49 @@ class StoryRepository(
         internal val defaultJsonConfig = Json {
             ignoreUnknownKeys = true
             isLenient = true
+            explicitNulls = false
         }
+
+        private val storyResponseSchema = ResponseSchema(
+            type = "OBJECT",
+            properties = mapOf(
+                "title" to ResponseSchema(type = "STRING"),
+                "sentences" to ResponseSchema(
+                    type = "ARRAY",
+                    items = ResponseSchema(
+                        type = "OBJECT",
+                        properties = mapOf(
+                            "mandarin" to ResponseSchema(type = "STRING"),
+                            "words" to ResponseSchema(
+                                type = "ARRAY",
+                                items = ResponseSchema(type = "STRING")
+                            )
+                        ),
+                        required = listOf("mandarin", "words")
+                    )
+                )
+            ),
+            required = listOf("title", "sentences")
+        )
+
+        private val dynamicContentResponseSchema = ResponseSchema(
+            type = "OBJECT",
+            properties = mapOf(
+                "result" to ResponseSchema(
+                    type = "ARRAY",
+                    items = ResponseSchema(type = "STRING")
+                )
+            ),
+            required = listOf("result")
+        )
+
+        private val genrePromptResponseSchema = ResponseSchema(
+            type = "OBJECT",
+            properties = mapOf(
+                "premise" to ResponseSchema(type = "STRING")
+            ),
+            required = listOf("premise")
+        )
 
         private fun createDefaultClient(timeoutSeconds: Long) = HttpClient(OkHttp) {
             engine {
@@ -119,8 +161,8 @@ class StoryRepository(
                     temperature = 0.7,
                     topK = 40,
                     topP = 0.95,
-                    maxOutputTokens = 8192,
-                    responseMimeType = "application/json"
+                    responseMimeType = "application/json",
+                    responseSchema = storyResponseSchema
                 )
             )
 
@@ -136,10 +178,17 @@ class StoryRepository(
                 throw Exception(response.error.message)
             }
 
-            val responseText = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-                ?: throw Exception("No content returned from Gemini API")
+            val candidate = response.candidates?.firstOrNull()
+            val finishReason = candidate?.finishReason
+            val responseText = candidate?.content?.parts?.firstOrNull()?.text
+                ?: if (finishReason == "MAX_TOKENS") {
+                    throw Exception("The AI hit its output token limit before returning story text (finishReason: MAX_TOKENS).")
+                } else {
+                    val reasonSuffix = if (!finishReason.isNullOrBlank()) " (finishReason: $finishReason)" else ""
+                    throw Exception("No content returned from Gemini API$reasonSuffix")
+                }
 
-            val parsedStory = parseResponse(responseText)
+            val parsedStory = parseResponse(responseText, finishReason)
             val resolvedModel = response.modelVersion?.takeIf { it.isNotBlank() } ?: resolveModelVersion(apiKey, model)
             return parsedStory.copy(requiredTerms = requiredTerms, modelUsed = resolvedModel)
         } catch (e: Exception) {
@@ -166,8 +215,8 @@ class StoryRepository(
                     temperature = 0.7,
                     topK = 40,
                     topP = 0.95,
-                    maxOutputTokens = 8192,
-                    responseMimeType = "application/json"
+                    responseMimeType = "application/json",
+                    responseSchema = dynamicContentResponseSchema
                 )
             )
 
@@ -379,8 +428,8 @@ class StoryRepository(
                     temperature = 0.7,
                     topK = 40,
                     topP = 0.95,
-                    maxOutputTokens = 8192,
-                    responseMimeType = "application/json"
+                    responseMimeType = "application/json",
+                    responseSchema = genrePromptResponseSchema
                 )
             )
 
@@ -406,12 +455,24 @@ class StoryRepository(
                 try {
                     val jsonElement = jsonConfig.parseToJsonElement(responseText)
                     if (jsonElement is kotlinx.serialization.json.JsonObject) {
-                        val firstKey = jsonElement.keys.firstOrNull()
-                        if (firstKey != null) {
-                            val firstValue = jsonElement[firstKey]
-                            if (firstValue is kotlinx.serialization.json.JsonPrimitive && firstValue.isString) {
-                                responseText = firstValue.content
+                        val candidateValue = jsonElement["premise"] ?: jsonElement.values.firstOrNull()
+                        when (candidateValue) {
+                            is kotlinx.serialization.json.JsonPrimitive -> {
+                                if (candidateValue.isString) {
+                                    responseText = candidateValue.content
+                                }
                             }
+                            is kotlinx.serialization.json.JsonArray -> {
+                                val joined = candidateValue
+                                    .filterIsInstance<kotlinx.serialization.json.JsonPrimitive>()
+                                    .filter { it.isString }
+                                    .joinToString(" ") { it.content.trim() }
+                                    .trim()
+                                if (joined.isNotEmpty()) {
+                                    responseText = joined
+                                }
+                            }
+                            else -> Unit
                         }
                     }
                 } catch (e: Exception) {
@@ -421,7 +482,7 @@ class StoryRepository(
             
             responseText = responseText.replace(Regex("^(?:\"?premise\"?|\"?prompt\"?|\"?story\"?)\\s*:\\s*", RegexOption.IGNORE_CASE), "").trim()
 
-            return responseText.replace("[\"'“”‘’]".toRegex(), "").trim()
+            return responseText.replace(Regex("^[\"'“”‘’]+|[\"'“”‘’]+$"), "").trim()
         } catch (e: Exception) {
             throw Exception(formatNetworkError(e, apiKey, "Genre prompt generation failed"), e)
         }
@@ -479,7 +540,8 @@ class StoryRepository(
     }
 
     private fun parseResponse(
-        text: String
+        text: String,
+        finishReason: String? = null
     ): StoryResponse {
         try {
             // 1. Try clean parse
@@ -493,23 +555,54 @@ class StoryRepository(
                 }
             }
 
-            // 2. Recovery mode
-            val sentenceRegex = Regex("""\{\s*"mandarin"\s*:\s*"(.*?)"\s*\}""", RegexOption.DOT_MATCHES_ALL)
+            // 2. Recovery mode (handles sentences with optional "words": [...] and escaped quotes)
+            val sentenceRegex = Regex(
+                """\{\s*"mandarin"\s*:\s*"((?:\\.|[^"\\])*)"(?:\s*,\s*"words"\s*:\s*\[([^\]]*)\])?""",
+                RegexOption.DOT_MATCHES_ALL
+            )
             val sentences = mutableListOf<com.example.lotuspondreader.models.Sentence>()
-            
+
             sentenceRegex.findAll(text).forEach { matchResult ->
-                val mandarin = matchResult.groupValues[1].replace("\\\"", "\"").replace("\\n", "\n")
-                sentences.add(com.example.lotuspondreader.models.Sentence(mandarin = mandarin))
+                val rawMandarin = matchResult.groupValues[1]
+                val mandarin = try {
+                    jsonConfig.decodeFromString<String>("\"$rawMandarin\"")
+                } catch (e: Exception) {
+                    rawMandarin.replace("\\\"", "\"").replace("\\n", "\n")
+                }
+                val rawWords = matchResult.groupValues.getOrNull(2).orEmpty()
+                val words = if (rawWords.isNotBlank()) {
+                    try {
+                        jsonConfig.decodeFromString<List<String>>("[$rawWords]")
+                    } catch (e: Exception) {
+                        emptyList()
+                    }
+                } else {
+                    emptyList()
+                }
+                sentences.add(com.example.lotuspondreader.models.Sentence(mandarin = mandarin, words = words))
             }
 
             if (sentences.isNotEmpty()) {
-                val titleMatch = Regex(""""title"\s*:\s*"([^"]*)"""").find(text)
-                val title = titleMatch?.groupValues?.get(1) ?: "Recovered Story (Incomplete)"
+                val titleMatch = Regex(""""title"\s*:\s*"((?:\\.|[^"\\])*)"""").find(text)
+                val title = titleMatch?.groupValues?.get(1)?.let { rawTitle ->
+                    try {
+                        jsonConfig.decodeFromString<String>("\"$rawTitle\"")
+                    } catch (e: Exception) {
+                        rawTitle.replace("\\\"", "\"").replace("\\n", "\n")
+                    }
+                } ?: "Recovered Story (Incomplete)"
                 return StoryResponse(title = "$title [Truncated]", sentences = sentences)
+            }
+            if (finishReason == "MAX_TOKENS") {
+                throw Exception("The AI hit its output token limit before finishing the story (finishReason: MAX_TOKENS). Try a shorter length or switch models.")
             }
             throw Exception("Could not find any valid story sentences in the response.")
         } catch (e: Exception) {
-            throw Exception("Failed to parse AI response. The story may be too long for the AI to finish. Try a shorter length. Error: ${e.message}")
+            if (finishReason == "MAX_TOKENS" && e.message?.contains("MAX_TOKENS") == true) {
+                throw e
+            }
+            val reasonSuffix = if (!finishReason.isNullOrBlank()) " (finishReason: $finishReason)" else ""
+            throw Exception("Failed to parse AI response. The story may be too long for the AI to finish. Try a shorter length.$reasonSuffix Error: ${e.message}")
         }
     }
 
