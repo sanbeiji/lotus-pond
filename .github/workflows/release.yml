@@ -41,35 +41,8 @@ jobs:
           name: lotus-pond-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
-  deploy-web:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Inject Version and Build Date into Web App
-        run: |
-          VERSION=${GITHUB_REF_NAME#v}
-          BUILD_DATE=$(date +"%B %d, %Y")
-          sed -i "s/Version [0-9]*\.[0-9]*\.[0-9]* · Published [A-Za-z0-9, ]*/Version ${VERSION} · Published ${BUILD_DATE}/g" web/index.html
-
-      - name: Push Web Assets to sanbeiji.github.io
-        env:
-          WEB_DEPLOY_TOKEN: ${{ secrets.WEB_DEPLOY_TOKEN }}
-        run: |
-          mkdir deploy_workspace
-          cd deploy_workspace
-          git clone https://sanbeiji:${WEB_DEPLOY_TOKEN}@github.com/sanbeiji/sanbeiji.github.io.git .
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          mkdir -p docs/lotus
-          cp -r ../web/* docs/lotus/
-          git add docs/lotus/
-          git commit -m "Continuous Integration: Sync Lotus Pond Reader web release" || true
-          git push origin main
-
   create-release:
-    needs: [build-android, deploy-web]
+    needs: [build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code

@@ -128,9 +128,12 @@ To build, install, and test the companion Wear OS app on a physical watch (e.g.,
 
 ## 🚀 Deployment and CI/CD
 
-This project uses **GitHub Actions** for automated CI/CD:
-- **Web:** Automatically deployed to `sanbeiji.github.io/lotus/` upon tagging a new release.
-- **Android:** The APK is automatically compiled and attached to the GitHub Release assets.
+- **Android & GitHub Releases (CI):** Tagging a new release (`v*`) triggers **GitHub Actions** to compile the Android APK, generate release notes, and publish the GitHub Release with the APK attached.
+- **Web (Local deploy via `gh`):** To avoid storing cross-repo personal access tokens in CI secrets, deploy web assets locally using your authenticated GitHub CLI session:
+  ```bash
+  ./scripts/deploy-web.sh v0.5.0
+  ```
+  This syncs `web/*` into `sanbeiji/sanbeiji.github.io` under `docs/lotus/` and injects the version and build date.
 
 All web logic is contained within `/web/script.js` and styling is in `/web/style.css`. The Android app is located in the `/android` directory.
 

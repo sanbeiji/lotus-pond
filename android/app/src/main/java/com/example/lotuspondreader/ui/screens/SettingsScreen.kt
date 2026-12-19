@@ -76,7 +76,7 @@ fun SettingsScreen(
 
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Text(
-                            "Version 0.5.0 · Published December 13, 2026",
+                            "Version 0.5.0 · Published December 18, 2026",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
