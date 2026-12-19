@@ -13,11 +13,8 @@ import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.draw.rotate
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.activity.ComponentActivity
@@ -1105,27 +1102,27 @@ fun TwoColumnLayout(
     // Manage local UI settings dropdown
     var showSettingsMenu by remember { mutableStateOf(false) }
 
+    val configuration = LocalConfiguration.current
+    val leftPaneWidth = (configuration.screenWidthDp * 0.34f).dp.coerceIn(340.dp, 440.dp)
+    val railItems = listOf("Create", "History", "Settings")
+    val railItemColors = NavigationRailItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+    )
+
     Row(modifier = Modifier.fillMaxSize()) {
-        // Left column: Accordion (1/3 width)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Expressive Sidebar Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp, start = 4.dp)
-            ) {
+        // Far-left M3 Navigation Rail
+        NavigationRail(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            header = {
                 Surface(
-                    modifier = Modifier.size(34.dp),
+                    modifier = Modifier
+                        .padding(top = 8.dp, bottom = 12.dp)
+                        .size(40.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
@@ -1133,110 +1130,133 @@ fun TwoColumnLayout(
                         Text(
                             text = "蓮",
                             fontFamily = com.example.lotuspondreader.theme.IansuiFontFamily,
-                            fontSize = 18.sp,
+                            fontSize = 20.sp,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
-                Column {
-                    Text(
-                        text = "Lotus Pond",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "蓮池故事機",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFamily = com.example.lotuspondreader.theme.IansuiFontFamily
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
-
-            // Accordion Sections (exactly one open)
-            AccordionSection(
-                title = "Create",
-                isOpen = selectedItem == 0,
-                onClick = { onSelectedItemChange(0) },
-                modifier = if (selectedItem == 0) Modifier.weight(1f) else Modifier
-            ) {
-                HomeScreen(
-                    plot = plot,
-                    onPlotChange = onPlotChange,
-                    skillLevel = skillLevel,
-                    onSkillLevelChange = onSkillLevelChange,
-                    length = length,
-                    onLengthChange = onLengthChange,
-                    requiredTerms = requiredTerms,
-                    onRequiredTermsChange = onRequiredTermsChange,
-                    uiState = uiState,
-                    onGenerate = {
-                        viewModel.generateStory(
-                            plot = plot,
-                            skillLevel = skillLevel,
-                            length = length.toIntOrNull() ?: 300,
-                            requiredTerms = requiredTerms
-                        )
+        ) {
+            railItems.forEachIndexed { index, label ->
+                NavigationRailItem(
+                    icon = {
+                        when (index) {
+                            0 -> Icon(Icons.Filled.Create, contentDescription = label)
+                            1 -> Icon(Icons.AutoMirrored.Filled.List, contentDescription = label)
+                            else -> Icon(Icons.Filled.Settings, contentDescription = label)
+                        }
                     },
-                    selectedModel = userSettings.selectedModel,
-                    onClearForm = {
-                        viewModel.plot.value = ""
-                        viewModel.skillLevel.value = "A1 (Entry)"
-                        viewModel.length.value = "400"
-                        viewModel.requiredTerms.value = ""
-                        viewModel.resetUiState()
-                    },
-                    onResetError = { viewModel.resetUiState() },
-                    isGeneratingPrompt = isGeneratingPrompt,
-                    onSelectGenre = { genre -> viewModel.fetchGenrePrompt(genre) }
-                )
-            }
-
-            AccordionSection(
-                title = "History",
-                isOpen = selectedItem == 1,
-                onClick = { onSelectedItemChange(1) },
-                modifier = if (selectedItem == 1) Modifier.weight(1f) else Modifier
-            ) {
-                HistoryScreen(
-                    history = historyList,
-                    onStoryClick = { storyEntity ->
-                        viewModel.loadStoryFromHistory(storyEntity)
-                    },
-                    onClearHistory = { viewModel.clearHistory() },
-                    onDeleteStory = { storyEntity ->
-                        viewModel.deleteStory(storyEntity)
-                    },
-                    onUndoDelete = { storyId ->
-                        viewModel.undoDeleteStory(storyId)
-                    }
-                )
-            }
-
-            AccordionSection(
-                title = "Settings",
-                isOpen = selectedItem == 2,
-                onClick = { onSelectedItemChange(2) },
-                modifier = if (selectedItem == 2) Modifier.weight(1f) else Modifier
-            ) {
-                SettingsScreen(
-                    settings = userSettings,
-                    onSettingsChanged = { viewModel.updateSettings(it) }
+                    label = { Text(label) },
+                    selected = selectedItem == index,
+                    colors = railItemColors,
+                    onClick = { onSelectedItemChange(index) }
                 )
             }
         }
 
-        // Divider
         VerticalDivider(
             thickness = 1.dp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
         )
 
-        // Right column: Content Reader (2/3 width)
+        // Unboxed full-height sidebar pane with sticky header
+        Column(
+            modifier = Modifier
+                .width(leftPaneWidth)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.background)
+                .windowInsetsPadding(WindowInsets.statusBars)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = railItems.getOrElse(selectedItem) { "Create" },
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "蓮池故事機",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = com.example.lotuspondreader.theme.IansuiFontFamily
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+            ) {
+                when (selectedItem) {
+                    0 -> HomeScreen(
+                        plot = plot,
+                        onPlotChange = onPlotChange,
+                        skillLevel = skillLevel,
+                        onSkillLevelChange = onSkillLevelChange,
+                        length = length,
+                        onLengthChange = onLengthChange,
+                        requiredTerms = requiredTerms,
+                        onRequiredTermsChange = onRequiredTermsChange,
+                        uiState = uiState,
+                        onGenerate = {
+                            viewModel.generateStory(
+                                plot = plot,
+                                skillLevel = skillLevel,
+                                length = length.toIntOrNull() ?: 300,
+                                requiredTerms = requiredTerms
+                            )
+                        },
+                        selectedModel = userSettings.selectedModel,
+                        onClearForm = {
+                            viewModel.plot.value = ""
+                            viewModel.skillLevel.value = "A1 (Entry)"
+                            viewModel.length.value = "400"
+                            viewModel.requiredTerms.value = ""
+                            viewModel.resetUiState()
+                        },
+                        onResetError = { viewModel.resetUiState() },
+                        isGeneratingPrompt = isGeneratingPrompt,
+                        onSelectGenre = { genre -> viewModel.fetchGenrePrompt(genre) }
+                    )
+                    1 -> HistoryScreen(
+                        history = historyList,
+                        onStoryClick = { storyEntity ->
+                            viewModel.loadStoryFromHistory(storyEntity)
+                        },
+                        onClearHistory = { viewModel.clearHistory() },
+                        onDeleteStory = { storyEntity ->
+                            viewModel.deleteStory(storyEntity)
+                        },
+                        onUndoDelete = { storyId ->
+                            viewModel.undoDeleteStory(storyId)
+                        }
+                    )
+                    else -> SettingsScreen(
+                        settings = userSettings,
+                        onSettingsChanged = { viewModel.updateSettings(it) }
+                    )
+                }
+            }
+        }
+
+        VerticalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+        )
+
+        // Right column: Content Reader (remaining width)
         Box(
             modifier = Modifier
-                .weight(2f)
+                .weight(1f)
                 .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -1460,83 +1480,6 @@ fun TwoColumnLayout(
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-fun AccordionSection(
-    title: String,
-    isOpen: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val rotationAngle by animateFloatAsState(if (isOpen) 180f else 0f, label = "accordion_arrow")
-
-    if (isOpen) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f))
-                        .clickable(onClick = onClick)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
-                        contentDescription = "Collapse",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.rotate(rotationAngle)
-                    )
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    content()
-                }
-            }
-        }
-    } else {
-        Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Icon(
-                    imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = "Expand",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.rotate(rotationAngle)
-                )
             }
         }
     }
