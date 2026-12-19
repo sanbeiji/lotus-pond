@@ -1,5 +1,6 @@
 package com.example.lotuspondreader.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -157,8 +159,9 @@ fun SentenceBlock(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         )
     ) {
         Column(
@@ -194,14 +197,14 @@ fun SentenceBlock(
 
                             val backgroundColor = when {
                                 isSelected -> MaterialTheme.colorScheme.secondaryContainer
-                                isHighlighted -> MaterialTheme.colorScheme.primaryContainer
+                                isHighlighted -> MaterialTheme.colorScheme.tertiaryContainer
                                 else -> Color.Transparent
                             }
 
                             val textColor = when {
                                 isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
-                                isHighlighted -> MaterialTheme.colorScheme.onPrimaryContainer
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                isHighlighted -> MaterialTheme.colorScheme.onTertiaryContainer
+                                else -> MaterialTheme.colorScheme.onSurface
                             }
 
                             val fontWeight = when {
@@ -290,11 +293,12 @@ fun SentenceBlock(
                                             Card(
                                                 modifier = Modifier
                                                     .width(dictPopupWidth)
-                                                    .shadow(8.dp, RoundedCornerShape(12.dp))
+                                                    .shadow(10.dp, RoundedCornerShape(20.dp))
                                                     .padding(4.dp),
-                                                shape = RoundedCornerShape(12.dp),
+                                                shape = RoundedCornerShape(20.dp),
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                                 colors = CardDefaults.cardColors(
-                                                    containerColor = MaterialTheme.colorScheme.surface
+                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                                 )
                                             ) {
                                                 Column(
@@ -325,7 +329,8 @@ fun SentenceBlock(
                                                             onClick = {
                                                                 com.example.lotuspondreader.utils.PlecoDeepLinkHelper.openPleco(context, word)
                                                             },
-                                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                                            shape = CircleShape,
+                                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                                             modifier = Modifier.height(dictPlecoButtonHeight),
                                                             colors = ButtonDefaults.buttonColors(
                                                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -339,7 +344,8 @@ fun SentenceBlock(
                                                             onClick = {
                                                                 onPlayWordTts(word)
                                                             },
-                                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                                            shape = CircleShape,
+                                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                                             modifier = Modifier.height(dictPlecoButtonHeight),
                                                             colors = ButtonDefaults.buttonColors(
                                                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -417,7 +423,7 @@ fun SentenceBlock(
                                             lineHeight = mandarinLineHeight,
                                             lineBreak = LineBreak.Paragraph
                                         ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.padding(horizontal = 1.dp)
                                     )
                                 }
@@ -447,8 +453,8 @@ fun SentenceBlock(
                                 if (match.first >= lastEnd) {
                                     append(text.substring(lastEnd, match.first))
                                     withStyle(style = SpanStyle(
-                                        background = MaterialTheme.colorScheme.primaryContainer,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        background = MaterialTheme.colorScheme.tertiaryContainer,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer,
                                         fontWeight = FontWeight.Bold
                                     )) {
                                         append(text.substring(match.first, match.second))
@@ -473,6 +479,7 @@ fun SentenceBlock(
                             lineHeight = mandarinLineHeight,
                             lineBreak = LineBreak.Paragraph
                         ),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                 }

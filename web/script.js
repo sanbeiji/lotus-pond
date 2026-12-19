@@ -114,6 +114,7 @@ const elements = {
 function init() {
     loadState();
     setupEventListeners();
+    initExpressiveControls();
     renderHistory();
     
     // Auto-expand textarea
@@ -408,6 +409,7 @@ function setupEventListeners() {
             const vocabWarning = document.getElementById('vocab-warning');
             if (vocabWarning) vocabWarning.hidden = true;
         }
+        syncExpressiveFormControls();
     });
     elements.genrePromptSelect?.addEventListener('change', async (e) => {
         const selectedGenre = e.target.value;
@@ -1738,6 +1740,76 @@ function copyToClipboard() {
         console.error('Copy failed', err);
         alert('Failed to copy to clipboard.');
     });
+}
+
+// ─── Expressive M3 Control Sync ──────────────────────────────
+
+function syncExpressiveFormControls() {
+    const levelVal = elements.skillLevelSelect?.value || 'A1 (Entry)';
+    document.querySelectorAll('#tocfl-chips .tocfl-chip').forEach(btn => {
+        const isActive = btn.dataset.value === levelVal;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-checked', String(isActive));
+    });
+
+    const lengthVal = elements.lengthInput?.value || '400';
+    document.querySelectorAll('#length-pills .length-pill').forEach(btn => {
+        const isActive = btn.dataset.value === lengthVal;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-checked', String(isActive));
+    });
+}
+
+function syncReaderQuickBar() {
+    document.querySelectorAll('#reader-quick-bar .quick-pill').forEach(btn => {
+        const targetId = btn.dataset.toggleFor;
+        const checkbox = targetId ? document.getElementById(targetId) : null;
+        if (checkbox) {
+            const isActive = checkbox.checked;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+        }
+    });
+}
+
+function initExpressiveControls() {
+    document.querySelectorAll('#tocfl-chips .tocfl-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (!elements.skillLevelSelect) return;
+            elements.skillLevelSelect.value = btn.dataset.value;
+            elements.skillLevelSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            syncExpressiveFormControls();
+        });
+    });
+
+    document.querySelectorAll('#length-pills .length-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (!elements.lengthInput) return;
+            elements.lengthInput.value = btn.dataset.value;
+            elements.lengthInput.dispatchEvent(new Event('change', { bubbles: true }));
+            syncExpressiveFormControls();
+        });
+    });
+
+    elements.skillLevelSelect?.addEventListener('change', syncExpressiveFormControls);
+    elements.lengthInput?.addEventListener('change', syncExpressiveFormControls);
+
+    document.querySelectorAll('#reader-quick-bar .quick-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.dataset.toggleFor;
+            const checkbox = targetId ? document.getElementById(targetId) : null;
+            if (!checkbox) return;
+            checkbox.click();
+            syncReaderQuickBar();
+        });
+    });
+
+    ['show-pinyin', 'show-zhuyin', 'show-translation', 'study-mode'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', syncReaderQuickBar);
+    });
+
+    syncExpressiveFormControls();
+    syncReaderQuickBar();
 }
 
 // Run init

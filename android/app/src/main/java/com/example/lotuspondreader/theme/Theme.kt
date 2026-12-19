@@ -2,44 +2,94 @@ package com.example.lotuspondreader.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 
 private val DarkColorScheme = darkColorScheme(
-    primary = LotusPrimaryDark,
-    onPrimary = Color.White,
-    secondary = LotusAccent,
-    background = Color(0xFF1E1E1E),
-    surface = Color(0xFF2C2C2C),
-    onBackground = Color(0xFFE0E0E0),
-    onSurface = Color(0xFFE0E0E0),
-    surfaceVariant = Color(0xFF3C3C3C),
-    onSurfaceVariant = Color(0xFFAAAAAA)
+    primary = LotusDarkPrimary,
+    onPrimary = LotusDarkOnPrimary,
+    primaryContainer = LotusDarkPrimaryContainer,
+    onPrimaryContainer = LotusDarkOnPrimaryContainer,
+    secondary = LotusDarkSecondary,
+    onSecondary = LotusDarkOnSecondary,
+    secondaryContainer = LotusDarkSecondaryContainer,
+    onSecondaryContainer = LotusDarkOnSecondaryContainer,
+    tertiary = LotusDarkTertiary,
+    onTertiary = LotusDarkOnTertiary,
+    tertiaryContainer = LotusDarkTertiaryContainer,
+    onTertiaryContainer = LotusDarkOnTertiaryContainer,
+    background = LotusDarkBackground,
+    onBackground = LotusDarkOnBackground,
+    surface = LotusDarkSurface,
+    onSurface = LotusDarkOnSurface,
+    surfaceVariant = LotusDarkSurfaceVariant,
+    onSurfaceVariant = LotusDarkOnSurfaceVariant,
+    surfaceContainerLowest = LotusDarkSurfaceContainerLowest,
+    surfaceContainerLow = LotusDarkSurfaceContainerLow,
+    surfaceContainer = LotusDarkSurfaceContainer,
+    surfaceContainerHigh = LotusDarkSurfaceContainerHigh,
+    surfaceContainerHighest = LotusDarkSurfaceContainerHighest,
+    outline = LotusDarkOutline,
+    outlineVariant = LotusDarkOutlineVariant,
+    error = LotusDarkError,
+    onError = LotusDarkOnError,
+    errorContainer = LotusDarkErrorContainer,
+    onErrorContainer = LotusDarkOnErrorContainer
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = LotusPrimary,
-    onPrimary = Color.White,
-    secondary = LotusAccent,
-    background = LotusBackground,
-    surface = LotusCardBackground,
-    onBackground = LotusText,
-    onSurface = LotusText,
-    surfaceVariant = Color(0xFFFFFFFF),
-    onSurfaceVariant = LotusTextMuted
+    primary = LotusLightPrimary,
+    onPrimary = LotusLightOnPrimary,
+    primaryContainer = LotusLightPrimaryContainer,
+    onPrimaryContainer = LotusLightOnPrimaryContainer,
+    secondary = LotusLightSecondary,
+    onSecondary = LotusLightOnSecondary,
+    secondaryContainer = LotusLightSecondaryContainer,
+    onSecondaryContainer = LotusLightOnSecondaryContainer,
+    tertiary = LotusLightTertiary,
+    onTertiary = LotusLightOnTertiary,
+    tertiaryContainer = LotusLightTertiaryContainer,
+    onTertiaryContainer = LotusLightOnTertiaryContainer,
+    background = LotusLightBackground,
+    onBackground = LotusLightOnBackground,
+    surface = LotusLightSurface,
+    onSurface = LotusLightOnSurface,
+    surfaceVariant = LotusLightSurfaceVariant,
+    onSurfaceVariant = LotusLightOnSurfaceVariant,
+    surfaceContainerLowest = LotusLightSurfaceContainerLowest,
+    surfaceContainerLow = LotusLightSurfaceContainerLow,
+    surfaceContainer = LotusLightSurfaceContainer,
+    surfaceContainerHigh = LotusLightSurfaceContainerHigh,
+    surfaceContainerHighest = LotusLightSurfaceContainerHighest,
+    outline = LotusLightOutline,
+    outlineVariant = LotusLightOutlineVariant,
+    error = LotusLightError,
+    onError = LotusLightOnError,
+    errorContainer = LotusLightErrorContainer,
+    onErrorContainer = LotusLightOnErrorContainer
+)
+
+val LotusShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 fun MyApplicationTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Set to false to use our custom Lotus Pond colors by default
-    dynamicColor: Boolean = true,
+    // Default to Kaohsiung Lotus Dusk brand palette; users can opt into Dynamic Color in Settings
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
@@ -53,6 +103,7 @@ fun MyApplicationTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
+        shapes = LotusShapes,
         typography = Typography,
         content = content
     )

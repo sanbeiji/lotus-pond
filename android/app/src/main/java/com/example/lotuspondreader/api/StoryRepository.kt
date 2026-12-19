@@ -4,6 +4,7 @@ import com.example.lotuspondreader.models.StoryResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -12,6 +13,10 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -26,28 +31,52 @@ private data class ModelInfoResponse(
     val baseModelId: String? = null
 )
 
-class StoryRepository {
+class StoryRepository(
+    private val standardClient: HttpClient = createDefaultClient(60),
+    private val extendedClient: HttpClient = createDefaultClient(180)
+) {
 
-    private val jsonConfig = Json {
-        ignoreUnknownKeys = true
-        isLenient = true
-    }
+    companion object {
+        internal val defaultJsonConfig = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
 
-    private fun createClient(timeoutSeconds: Long) = HttpClient(OkHttp) {
-        engine {
-            config {
-                connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-                readTimeout(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
-                writeTimeout(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
+        private fun createDefaultClient(timeoutSeconds: Long) = HttpClient(OkHttp) {
+            engine {
+                config {
+                    connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                    readTimeout(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
+                    writeTimeout(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)
+                }
+            }
+            install(ContentNegotiation) {
+                json(defaultJsonConfig)
             }
         }
-        install(ContentNegotiation) {
-            json(jsonConfig)
+
+        internal fun formatNetworkError(e: Throwable, apiKey: String, fallback: String): String {
+            var current: Throwable? = e
+            while (current != null) {
+                when (current) {
+                    is UnknownHostException,
+                    is ConnectException,
+                    is NoRouteToHostException -> {
+                        return "No internet connection. Please check your Wi-Fi or network settings and try again."
+                    }
+                    is SocketTimeoutException,
+                    is HttpRequestTimeoutException -> {
+                        return "The request timed out. Please check your connection and try again."
+                    }
+                }
+                current = current.cause
+            }
+            val msg = e.message ?: fallback
+            return if (apiKey.isNotBlank()) msg.replace(apiKey, "[REDACTED]") else msg
         }
     }
 
-    private val standardClient = createClient(60)
-    private val extendedClient = createClient(180)
+    private val jsonConfig = defaultJsonConfig
 
     suspend fun resolveModelVersion(apiKey: String, model: String): String {
         return try {
@@ -114,9 +143,7 @@ class StoryRepository {
             val resolvedModel = response.modelVersion?.takeIf { it.isNotBlank() } ?: resolveModelVersion(apiKey, model)
             return parsedStory.copy(requiredTerms = requiredTerms, modelUsed = resolvedModel)
         } catch (e: Exception) {
-            val msg = e.message ?: "Network request failed"
-            val sanitizedMsg = if (apiKey.isNotBlank()) msg.replace(apiKey, "[REDACTED]") else msg
-            throw Exception(sanitizedMsg)
+            throw Exception(formatNetworkError(e, apiKey, "Network request failed"), e)
         }
     }
 
@@ -191,9 +218,7 @@ class StoryRepository {
             }
             throw Exception("Invalid response structure from Gemini API")
         } catch (e: Exception) {
-            val msg = e.message ?: "Dynamic content fetch failed"
-            val sanitizedMsg = if (apiKey.isNotBlank()) msg.replace(apiKey, "[REDACTED]") else msg
-            throw Exception(sanitizedMsg)
+            throw Exception(formatNetworkError(e, apiKey, "Dynamic content fetch failed"), e)
         }
     }
 
@@ -398,9 +423,7 @@ class StoryRepository {
 
             return responseText.replace("[\"'“”‘’]".toRegex(), "").trim()
         } catch (e: Exception) {
-            val msg = e.message ?: "Genre prompt generation failed"
-            val sanitizedMsg = if (apiKey.isNotBlank()) msg.replace(apiKey, "[REDACTED]") else msg
-            throw Exception(sanitizedMsg)
+            throw Exception(formatNetworkError(e, apiKey, "Genre prompt generation failed"), e)
         }
     }
 
@@ -451,9 +474,7 @@ class StoryRepository {
 
             return part.inlineData.data
         } catch (e: Exception) {
-            val msg = e.message ?: "Audio generation failed"
-            val sanitizedMsg = if (apiKey.isNotBlank()) msg.replace(apiKey, "[REDACTED]") else msg
-            throw Exception(sanitizedMsg)
+            throw Exception(formatNetworkError(e, apiKey, "Audio generation failed"), e)
         }
     }
 
