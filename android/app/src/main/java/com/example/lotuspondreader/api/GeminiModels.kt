@@ -32,8 +32,17 @@ data class GenerationConfig(
     val topP: Double? = null,
     val maxOutputTokens: Int? = null,
     val responseMimeType: String? = null,
+    val responseSchema: ResponseSchema? = null,
     val responseModalities: List<String>? = null,
     val speechConfig: SpeechConfig? = null
+)
+
+@Serializable
+data class ResponseSchema(
+    val type: String,
+    val properties: Map<String, ResponseSchema>? = null,
+    val items: ResponseSchema? = null,
+    val required: List<String>? = null
 )
 
 @Serializable

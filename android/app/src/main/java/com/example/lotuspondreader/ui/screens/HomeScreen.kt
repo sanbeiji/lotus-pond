@@ -1,19 +1,27 @@
 package com.example.lotuspondreader.ui.screens
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.lotuspondreader.theme.MyApplicationTheme
 import com.example.lotuspondreader.viewmodel.StoryUiState
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
     plot: String,
@@ -33,10 +41,15 @@ fun HomeScreen(
     onSelectGenre: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val skillLevels = listOf(
-        "Novice 1", "Novice 2", "A1 (Entry)", "A2 (Foundation)",
-        "B3 (Intermediate)", "B4 (Upper Intermediate)",
-        "C5 (Fluent)", "C6 (Advanced)"
+    val skillLevelOptions = listOf(
+        "Novice 1" to "Novice 1",
+        "Novice 2" to "Novice 2",
+        "A1 (Entry)" to "A1 Entry",
+        "A2 (Foundation)" to "A2 Foundation",
+        "B3 (Intermediate)" to "B3 Interm.",
+        "B4 (Upper Intermediate)" to "B4 Upper",
+        "C5 (Fluent)" to "C5 Fluent",
+        "C6 (Advanced)" to "C6 Adv."
     )
     val lengthOptions = listOf("200", "400", "600", "800", "1000")
 
@@ -44,9 +57,6 @@ fun HomeScreen(
         "Adventure", "Daily Life", "Fantasy", "Mystery",
         "Sci-Fi", "Historical", "Romance", "Pirates", "Music"
     )
-
-    var skillExpanded by remember { mutableStateOf(false) }
-    var lengthExpanded by remember { mutableStateOf(false) }
 
     var selectedGenreToFetch by remember { mutableStateOf<String?>(null) }
     var showOverwriteConfirmation by remember { mutableStateOf(false) }
@@ -60,7 +70,8 @@ fun HomeScreen(
             title = { Text("Overwrite Plot?") },
             text = { Text("Are you sure you want to overwrite your current plot text with a new AI-generated premise?") },
             confirmButton = {
-                TextButton(
+                Button(
+                    shape = CircleShape,
                     onClick = {
                         showOverwriteConfirmation = false
                         selectedGenreToFetch?.let { genre ->
@@ -69,7 +80,7 @@ fun HomeScreen(
                         selectedGenreToFetch = null
                     }
                 ) {
-                    Text("OK")
+                    Text("Overwrite")
                 }
             },
             dismissButton = {
@@ -90,218 +101,364 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(top = 16.dp, bottom = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            // Story Plot composer card
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "Plot *",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                    )
-                    
-                    var genreExpanded by remember { mutableStateOf(false) }
-                    ExposedDropdownMenuBox(
-                        expanded = genreExpanded,
-                        onExpandedChange = { if (!isGeneratingPrompt) genreExpanded = it }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(
-                            onClick = { if (!isGeneratingPrompt) genreExpanded = true },
-                            enabled = !isGeneratingPrompt,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                        ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "💡 Inspire me",
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                                text = "Story Plot *",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = genreExpanded)
+                            Text(
+                                text = "Describe a scene or theme in English or Mandarin",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                        
-                        ExposedDropdownMenu(
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        var genreExpanded by remember { mutableStateOf(false) }
+                        ExposedDropdownMenuBox(
                             expanded = genreExpanded,
-                            onDismissRequest = { genreExpanded = false }
+                            onExpandedChange = { if (!isGeneratingPrompt) genreExpanded = it }
                         ) {
-                            genres.forEach { genreOption ->
-                                DropdownMenuItem(
-                                    text = { Text(genreOption) },
-                                    onClick = {
-                                        genreExpanded = false
-                                        if (plot.isNotBlank()) {
-                                            selectedGenreToFetch = genreOption
-                                            showOverwriteConfirmation = true
-                                        } else {
-                                            onSelectGenre(genreOption)
-                                        }
-                                    }
+                            FilledTonalButton(
+                                onClick = { if (!isGeneratingPrompt) genreExpanded = true },
+                                enabled = !isGeneratingPrompt,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ),
+                                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                            ) {
+                                Text(
+                                    text = "Inspire me",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.width(2.dp))
+                                Icon(
+                                    imageVector = Icons.Filled.ArrowDropDown,
+                                    contentDescription = "Choose genre",
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
+
+                            ExposedDropdownMenu(
+                                expanded = genreExpanded,
+                                onDismissRequest = { genreExpanded = false }
+                            ) {
+                                genres.forEach { genreOption ->
+                                    DropdownMenuItem(
+                                        text = { Text(genreOption) },
+                                        onClick = {
+                                            genreExpanded = false
+                                            if (plot.isNotBlank()) {
+                                                selectedGenreToFetch = genreOption
+                                                showOverwriteConfirmation = true
+                                            } else {
+                                                onSelectGenre(genreOption)
+                                            }
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
+
+                    OutlinedTextField(
+                        value = if (isGeneratingPrompt) "Generating premise..." else plot,
+                        onValueChange = onPlotChange,
+                        enabled = !isGeneratingPrompt,
+                        placeholder = { Text("e.g. A college student looking for a night-market job in Kaohsiung…") },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.6f),
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = Color.Transparent
+                        ),
+                        trailingIcon = {
+                            if (isGeneratingPrompt) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 3
+                    )
                 }
-                
-                OutlinedTextField(
-                    value = if (isGeneratingPrompt) "Generating premise..." else plot,
-                    onValueChange = onPlotChange,
-                    enabled = !isGeneratingPrompt,
-                    placeholder = { Text("e.g. A college student looking for a job…") },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
-                    ),
-                    trailingIcon = {
-                        if (isGeneratingPrompt) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
+            }
+
+            // TOCFL Level chips
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Level (TOCFL band) *",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    skillLevelOptions.forEach { (value, label) ->
+                        val selected = skillLevel == value
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSkillLevelChange(value) },
+                            label = {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Filled.Done,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                    )
+                                }
+                            } else null,
+                            shape = CircleShape,
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                            )
+                        )
+                    }
+                }
+            }
+
+            // Character length connected segmented button row
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Number of Mandarin characters *",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    lengthOptions.forEachIndexed { index, option ->
+                        val selected = length == option
+                        SegmentedButton(
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = lengthOptions.size),
+                            onClick = { onLengthChange(option) },
+                            selected = selected,
+                            icon = {},
+                            colors = SegmentedButtonDefaults.colors(
+                                activeContainerColor = MaterialTheme.colorScheme.primary,
+                                activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                                inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                activeBorderColor = MaterialTheme.colorScheme.primary,
+                                inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant
+                            )
+                        ) {
+                            Text(
+                                text = option,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1
                             )
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3
-                )
-            }
-
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Level (TOCFL band) *", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-            ExposedDropdownMenuBox(
-                expanded = skillExpanded,
-                onExpandedChange = { skillExpanded = it },
-            ) {
-                OutlinedTextField(
-                    value = skillLevel,
-                    onValueChange = {},
-                    readOnly = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = skillExpanded) },
-                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                )
-                ExposedDropdownMenu(
-                    expanded = skillExpanded,
-                    onDismissRequest = { skillExpanded = false }
-                ) {
-                    skillLevels.forEach { selectionOption ->
-                        DropdownMenuItem(
-                            text = { Text(selectionOption) },
-                            onClick = {
-                                onSkillLevelChange(selectionOption)
-                                skillExpanded = false
-                            }
-                        )
                     }
                 }
             }
-        }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Number of Mandarin characters *", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-            ExposedDropdownMenuBox(
-                expanded = lengthExpanded,
-                onExpandedChange = { lengthExpanded = it },
+            // Required vocabulary tonal card
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                OutlinedTextField(
-                    value = length,
-                    onValueChange = {},
-                    readOnly = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = lengthExpanded) },
-                    colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                )
-                ExposedDropdownMenu(
-                    expanded = lengthExpanded,
-                    onDismissRequest = { lengthExpanded = false }
-                ) {
-                    lengthOptions.forEach { selectionOption ->
-                        DropdownMenuItem(
-                            text = { Text(selectionOption) },
-                            onClick = {
-                                onLengthChange(selectionOption)
-                                lengthExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Required Mandarin vocabulary (optional)", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
-            OutlinedTextField(
-                value = requiredTerms,
-                onValueChange = onRequiredTermsChange,
-                placeholder = { Text("e.g. 電腦, 學習, 朋友") },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            OutlinedButton(
-                onClick = onClearForm,
-                modifier = Modifier.weight(1f),
-                enabled = uiState !is StoryUiState.Loading && !isGeneratingPrompt
-            ) {
-                Text("Clear")
-            }
-            Button(
-                onClick = onGenerate,
-                modifier = Modifier.weight(2f),
-                enabled = plot.isNotBlank() && uiState !is StoryUiState.Loading && !isGeneratingPrompt
-            ) {
-                if (uiState is StoryUiState.Loading) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("✨ Creating...")
-                } else {
-                    Text("✨ Create story")
-                }
-            }
-        }
-        
-        if (uiState is StoryUiState.Error) {
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = uiState.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
+                        text = "Required Mandarin vocabulary (optional)",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    TextButton(onClick = onResetError) {
-                        Text("Clear", color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = requiredTerms,
+                        onValueChange = onRequiredTermsChange,
+                        placeholder = { Text("e.g. 電腦, 學習, 朋友") },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            // Expressive pill action row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                FilledTonalButton(
+                    onClick = onClearForm,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    enabled = uiState !is StoryUiState.Loading && !isGeneratingPrompt
+                ) {
+                    Text("Clear", style = MaterialTheme.typography.labelLarge)
+                }
+                Button(
+                    onClick = onGenerate,
+                    modifier = Modifier
+                        .weight(2f)
+                        .height(52.dp),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    enabled = plot.isNotBlank() && uiState !is StoryUiState.Loading && !isGeneratingPrompt
+                ) {
+                    if (uiState is StoryUiState.Loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Weaving story…", style = MaterialTheme.typography.labelLarge)
+                    } else {
+                        Text("Create story", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
+
+            if (uiState is StoryUiState.Error) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = uiState.message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = onResetError) {
+                            Text(
+                                "Dismiss",
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
-        } // Close the scrolling Column
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenLightPreview() {
+    MyApplicationTheme(darkTheme = false, dynamicColor = false) {
+        HomeScreen(
+            plot = "A rainy afternoon near Lotus Pond in Kaohsiung",
+            onPlotChange = {},
+            skillLevel = "A2 (Foundation)",
+            onSkillLevelChange = {},
+            length = "400",
+            onLengthChange = {},
+            requiredTerms = "蓮池潭, 咖啡",
+            onRequiredTermsChange = {},
+            uiState = StoryUiState.Idle,
+            onGenerate = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenDarkPreview() {
+    MyApplicationTheme(darkTheme = true, dynamicColor = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            HomeScreen(
+                plot = "A rainy afternoon near Lotus Pond in Kaohsiung",
+                onPlotChange = {},
+                skillLevel = "A2 (Foundation)",
+                onSkillLevelChange = {},
+                length = "400",
+                onLengthChange = {},
+                requiredTerms = "蓮池潭, 咖啡",
+                onRequiredTermsChange = {},
+                uiState = StoryUiState.Idle,
+                onGenerate = {}
+            )
+        }
     }
 }

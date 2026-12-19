@@ -1,11 +1,13 @@
 package com.example.lotuspondreader.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -147,8 +149,9 @@ fun StoryView(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                     )
                 ) {
                     Column(
@@ -198,8 +201,9 @@ fun StoryView(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                         )
                     ) {
                         Column(
@@ -239,8 +243,9 @@ fun StoryView(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                         )
                     ) {
                         Column(
@@ -279,8 +284,9 @@ fun StoryView(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
                         )
                     ) {
                         Column(
@@ -335,7 +341,12 @@ fun StoryView(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                 contentAlignment = Alignment.Center
             ) {
-                OutlinedButton(
+                FilledTonalButton(
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
                     onClick = {
                         val sb = StringBuilder()
                         sb.append(story.title).append("\n\n")
@@ -439,16 +450,16 @@ fun MandarinParagraph(
 
             val backgroundColor = when {
                 isSelected -> MaterialTheme.colorScheme.secondaryContainer
-                isSentenceActive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                isHighlighted -> MaterialTheme.colorScheme.primaryContainer
+                isSentenceActive -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                isHighlighted -> MaterialTheme.colorScheme.tertiaryContainer
                 else -> Color.Transparent
             }
 
             val textColor = when {
                 isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
                 isSentenceActive -> MaterialTheme.colorScheme.onPrimaryContainer
-                isHighlighted -> MaterialTheme.colorScheme.onPrimaryContainer
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                isHighlighted -> MaterialTheme.colorScheme.onTertiaryContainer
+                else -> MaterialTheme.colorScheme.onSurface
             }
 
             val fontWeight = when {
@@ -536,11 +547,12 @@ fun MandarinParagraph(
                             Card(
                                 modifier = Modifier
                                     .width(dictPopupWidth)
-                                    .shadow(8.dp, RoundedCornerShape(12.dp))
+                                    .shadow(10.dp, RoundedCornerShape(20.dp))
                                     .padding(4.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surface
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 )
                             ) {
                                 Column(
@@ -571,7 +583,8 @@ fun MandarinParagraph(
                                             onClick = {
                                                 com.example.lotuspondreader.utils.PlecoDeepLinkHelper.openPleco(context, word)
                                             },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            shape = CircleShape,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                             modifier = Modifier.height(dictPlecoButtonHeight),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -585,7 +598,8 @@ fun MandarinParagraph(
                                             onClick = {
                                                 onPlayWordTts(word)
                                             },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            shape = CircleShape,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                             modifier = Modifier.height(dictPlecoButtonHeight),
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -663,7 +677,7 @@ fun MandarinParagraph(
                             lineHeight = mandarinLineHeight,
                             lineBreak = LineBreak.Paragraph
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 1.dp)
                     )
                 }

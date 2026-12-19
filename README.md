@@ -8,6 +8,18 @@ Lotus Pond Reader is an AI-powered tool that uses the Google Gemini API to gener
 
 The name is inspired by the **Lotus Pond (蓮池潭)** in Kaohsiung, Taiwan—a place famous for its temples, pagodas, and vibrant traditional culture. This app aims to provide a similarly immersive experience for mastering the beauty of Taiwanese Mandarin.
 
+## 📸 Screenshots
+
+### Android Tablet (Adaptive Two-Column Layout)
+| Story Reader & History | Create a Story |
+| :---: | :---: |
+| ![Tablet Story Reader](docs/screenshots/tablet-reader.png) | ![Tablet Create Story](docs/screenshots/tablet-create.png) |
+
+### Android Phone & Web
+| Phone — Create | Phone — Reader | Phone — Settings (Dark) | Web — Mobile (Dark) |
+| :---: | :---: | :---: | :---: |
+| ![Phone Create Story](docs/screenshots/phone-create.png) | ![Phone Story Reader](docs/screenshots/phone-reader.png) | ![Phone Settings Dark Mode](docs/screenshots/phone-settings-dark.png) | ![Web Mobile Dark Mode](docs/screenshots/web-mobile-dark.png) |
+
 ## 🚀 Try it out
 
 ### 🔑 Mandatory API key
@@ -116,9 +128,12 @@ To build, install, and test the companion Wear OS app on a physical watch (e.g.,
 
 ## 🚀 Deployment and CI/CD
 
-This project uses **GitHub Actions** for automated CI/CD:
-- **Web:** Automatically deployed to `sanbeiji.github.io/lotus/` upon tagging a new release.
-- **Android:** The APK is automatically compiled and attached to the GitHub Release assets.
+- **Android & GitHub Releases (CI):** Tagging a new release (`v*`) triggers **GitHub Actions** to compile the Android APK, generate release notes, and publish the GitHub Release with the APK attached.
+- **Web (Local deploy via `gh`):** To avoid storing cross-repo personal access tokens in CI secrets, deploy web assets locally using your authenticated GitHub CLI session:
+  ```bash
+  ./scripts/deploy-web.sh v0.5.0
+  ```
+  This syncs `web/*` into `sanbeiji/sanbeiji.github.io` under `docs/lotus/` and injects the version and build date.
 
 All web logic is contained within `/web/script.js` and styling is in `/web/style.css`. The Android app is located in the `/android` directory.
 

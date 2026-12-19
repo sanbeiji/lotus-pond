@@ -1,18 +1,20 @@
 package com.example.lotuspondreader
 
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.draw.rotate
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.activity.ComponentActivity
@@ -432,45 +434,39 @@ fun MainNavigation(
         }
 
         val suiteColors = NavigationSuiteDefaults.colors(
-            navigationBarContainerColor = MaterialTheme.colorScheme.primary,
-            navigationBarContentColor = MaterialTheme.colorScheme.onPrimary,
-            navigationRailContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-            navigationRailContentColor = MaterialTheme.colorScheme.onBackground
+            navigationBarContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            navigationBarContentColor = MaterialTheme.colorScheme.onSurface,
+            navigationRailContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            navigationRailContentColor = MaterialTheme.colorScheme.onSurface
         )
 
         val itemColors = NavigationSuiteDefaults.itemColors(
             navigationBarItemColors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                unselectedIconColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
-                selectedTextColor = MaterialTheme.colorScheme.onPrimary,
-                unselectedTextColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
-                indicatorColor = MaterialTheme.colorScheme.onPrimary
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer
             ),
             navigationRailItemColors = NavigationRailItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                unselectedIconColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                selectedTextColor = MaterialTheme.colorScheme.onBackground,
-                unselectedTextColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                indicatorColor = MaterialTheme.colorScheme.primary
+                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                indicatorColor = MaterialTheme.colorScheme.primaryContainer
             )
         )
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0.0f to MaterialTheme.colorScheme.primary,
-                        0.2f to androidx.compose.ui.graphics.Color.Transparent,
-                        1.0f to androidx.compose.ui.graphics.Color.Transparent
-                    )
-                )
+                .background(MaterialTheme.colorScheme.background)
         ) {
             NavigationSuiteScaffold(
                 state = navigationSuiteState,
                 navigationSuiteColors = suiteColors,
                 layoutType = if (isWideScreen) NavigationSuiteType.NavigationRail else NavigationSuiteType.NavigationBar,
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                containerColor = MaterialTheme.colorScheme.background,
                 navigationSuiteItems = {
                 items.forEachIndexed { index, item ->
                     item(
@@ -518,41 +514,57 @@ fun MainNavigation(
                             Settings -> "Settings"
                             else -> ""
                         }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .windowInsetsPadding(WindowInsets.statusBars)
-                                .padding(top = 8.dp, bottom = 8.dp),
-                            contentAlignment = Alignment.TopCenter
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(horizontal = 8.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .windowInsetsPadding(WindowInsets.statusBars)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
-                                Text(
-                                    text = "Lotus Pond Reader",
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = com.example.lotuspondreader.theme.LobsterFontFamily,
-                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Normal
-                                    ),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.weight(1f, fill = false)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(text = "🪷", style = MaterialTheme.typography.titleLarge)
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = viewName,
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = com.example.lotuspondreader.theme.LobsterFontFamily,
-                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Normal
-                                    ),
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    maxLines = 1
-                                )
+                                ) {
+                                    Surface(
+                                        modifier = Modifier.size(34.dp),
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = "蓮",
+                                                fontFamily = com.example.lotuspondreader.theme.IansuiFontFamily,
+                                                fontSize = 18.sp,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "Lotus Pond",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                ) {
+                                    Text(
+                                        text = viewName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -964,65 +976,83 @@ fun MainNavigation(
                                         }) {
                                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                                         }
-                                    },
-                                    actions = {
-                                        if (userSettings.readerStyle == "paragraph") {
-                                            IconButton(onClick = {
-                                                if (currentPlayJob != null) {
-                                                    stopPlayback()
-                                                } else {
-                                                    playEntireStory(story, pcmPlayer)
-                                                }
-                                            }) {
-                                                if (generatingSpeechSentenceIndex != null) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(24.dp),
-                                                        strokeWidth = 2.dp,
-                                                        color = MaterialTheme.colorScheme.primary
-                                                    )
-                                                } else {
-                                                    Text(
-                                                        text = if (currentPlayJob != null) "⏹️" else "🔊",
-                                                        fontSize = 24.sp
-                                                    )
-                                                }
-                                            }
-                                        }
-                                        IconButton(onClick = { showBottomSheet = true }) {
-                                            Icon(Icons.Filled.Settings, contentDescription = "Display Settings")
-                                        }
                                     }
                                 )
                             }
                         ) { innerReaderPadding ->
-                            StoryView(
-                                story = story,
-                                showPinyin = showPinyinSession,
-                                showZhuyin = showZhuyinSession,
-                                showTranslation = showTranslationSession,
-                                studyMode = userSettings.studyMode,
-                                fontSizePreference = userSettings.fontSizePreference,
-                                requiredTerms = termsList,
-                                readerStyle = userSettings.readerStyle,
-                                activePlayingSentenceIndex = activePlayingSentenceIndex,
-                                generatingSpeechSentenceIndex = generatingSpeechSentenceIndex,
-                                onPlayAudio = { textToSpeak -> 
-                                    val sentenceIndex = story.sentences.indexOfFirst { it.mandarin == textToSpeak }
-                                    if (sentenceIndex != -1) {
-                                        playSingleSentence(textToSpeak, sentenceIndex, pcmPlayer)
-                                    } else {
-                                        playSingleSentence(textToSpeak, 0, pcmPlayer)
-                                    }
-                                },
-                                onLookupWord = { word -> viewModel.lookupWord(word) },
-                                onPlayWordTts = { word -> playWordTts(word) },
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = innerReaderPadding.calculateTopPadding() + 16.dp,
-                                    bottom = innerReaderPadding.calculateBottomPadding() + 16.dp
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                StoryView(
+                                    story = story,
+                                    showPinyin = showPinyinSession,
+                                    showZhuyin = showZhuyinSession,
+                                    showTranslation = showTranslationSession,
+                                    studyMode = userSettings.studyMode,
+                                    fontSizePreference = userSettings.fontSizePreference,
+                                    requiredTerms = termsList,
+                                    readerStyle = userSettings.readerStyle,
+                                    activePlayingSentenceIndex = activePlayingSentenceIndex,
+                                    generatingSpeechSentenceIndex = generatingSpeechSentenceIndex,
+                                    onPlayAudio = { textToSpeak ->
+                                        val sentenceIndex = story.sentences.indexOfFirst { it.mandarin == textToSpeak }
+                                        if (sentenceIndex != -1) {
+                                            playSingleSentence(textToSpeak, sentenceIndex, pcmPlayer)
+                                        } else {
+                                            playSingleSentence(textToSpeak, 0, pcmPlayer)
+                                        }
+                                    },
+                                    onLookupWord = { word -> viewModel.lookupWord(word) },
+                                    onPlayWordTts = { word -> playWordTts(word) },
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = innerReaderPadding.calculateTopPadding() + 12.dp,
+                                        bottom = innerReaderPadding.calculateBottomPadding() + 96.dp
+                                    )
                                 )
-                            )
+
+                                ReaderFloatingToolbar(
+                                    showPinyin = showPinyinSession,
+                                    showZhuyin = showZhuyinSession,
+                                    showTranslation = showTranslationSession,
+                                    studyMode = userSettings.studyMode,
+                                    pinyinLoading = pinyinLoading,
+                                    zhuyinLoading = zhuyinLoading,
+                                    englishLoading = englishLoading,
+                                    showPlayControl = userSettings.readerStyle == "paragraph",
+                                    isPlaying = currentPlayJob != null,
+                                    isGeneratingSpeech = generatingSpeechSentenceIndex != null,
+                                    onTogglePinyin = {
+                                        val newValue = !showPinyinSession
+                                        viewModel.updateSettings(userSettings.copy(showPinyin = newValue))
+                                        if (newValue) viewModel.checkAndFetchMissing("pinyin")
+                                    },
+                                    onToggleZhuyin = {
+                                        val newValue = !showZhuyinSession
+                                        viewModel.updateSettings(userSettings.copy(showZhuyin = newValue))
+                                        if (newValue) viewModel.checkAndFetchMissing("zhuyin")
+                                    },
+                                    onToggleTranslation = {
+                                        val newValue = !showTranslationSession
+                                        viewModel.updateSettings(userSettings.copy(showTranslation = newValue))
+                                        if (newValue) viewModel.checkAndFetchMissing("english")
+                                    },
+                                    onToggleStudyMode = {
+                                        viewModel.updateSettings(userSettings.copy(studyMode = !userSettings.studyMode))
+                                    },
+                                    onTogglePlayStory = {
+                                        if (currentPlayJob != null) {
+                                            stopPlayback()
+                                        } else {
+                                            playEntireStory(story, pcmPlayer)
+                                        }
+                                    },
+                                    onOpenSettings = { showBottomSheet = true },
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .windowInsetsPadding(WindowInsets.navigationBars)
+                                        .padding(horizontal = 12.dp, vertical = 14.dp)
+                                )
+                            }
                         }
                     } else {
                         // Fallback during exit transitions
@@ -1072,118 +1102,161 @@ fun TwoColumnLayout(
     // Manage local UI settings dropdown
     var showSettingsMenu by remember { mutableStateOf(false) }
 
+    val configuration = LocalConfiguration.current
+    val leftPaneWidth = (configuration.screenWidthDp * 0.34f).dp.coerceIn(340.dp, 440.dp)
+    val railItems = listOf("Create", "History", "Settings")
+    val railItemColors = NavigationRailItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        indicatorColor = MaterialTheme.colorScheme.primaryContainer
+    )
+
     Row(modifier = Modifier.fillMaxSize()) {
-        // Left column: Accordion (1/3 width)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Stylized Sidebar Header
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-            ) {
-                Text(
-                    text = "Lotus Pond Reader",
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = com.example.lotuspondreader.theme.LobsterFontFamily,
-                        fontWeight = FontWeight.Normal
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("🪷", style = MaterialTheme.typography.headlineSmall)
-            }
-
-            // Accordion Sections (exactly one open)
-            AccordionSection(
-                title = "Create",
-                isOpen = selectedItem == 0,
-                onClick = { onSelectedItemChange(0) },
-                modifier = if (selectedItem == 0) Modifier.weight(1f) else Modifier
-            ) {
-                HomeScreen(
-                    plot = plot,
-                    onPlotChange = onPlotChange,
-                    skillLevel = skillLevel,
-                    onSkillLevelChange = onSkillLevelChange,
-                    length = length,
-                    onLengthChange = onLengthChange,
-                    requiredTerms = requiredTerms,
-                    onRequiredTermsChange = onRequiredTermsChange,
-                    uiState = uiState,
-                    onGenerate = {
-                        viewModel.generateStory(
-                            plot = plot,
-                            skillLevel = skillLevel,
-                            length = length.toIntOrNull() ?: 300,
-                            requiredTerms = requiredTerms
+        // Far-left M3 Navigation Rail
+        NavigationRail(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            header = {
+                Surface(
+                    modifier = Modifier
+                        .padding(top = 8.dp, bottom = 12.dp)
+                        .size(40.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "蓮",
+                            fontFamily = com.example.lotuspondreader.theme.IansuiFontFamily,
+                            fontSize = 20.sp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                    },
-                    selectedModel = userSettings.selectedModel,
-                    onClearForm = {
-                        viewModel.plot.value = ""
-                        viewModel.skillLevel.value = "A1 (Entry)"
-                        viewModel.length.value = "400"
-                        viewModel.requiredTerms.value = ""
-                        viewModel.resetUiState()
-                    },
-                    onResetError = { viewModel.resetUiState() },
-                    isGeneratingPrompt = isGeneratingPrompt,
-                    onSelectGenre = { genre -> viewModel.fetchGenrePrompt(genre) }
-                )
-            }
-
-            AccordionSection(
-                title = "History",
-                isOpen = selectedItem == 1,
-                onClick = { onSelectedItemChange(1) },
-                modifier = if (selectedItem == 1) Modifier.weight(1f) else Modifier
-            ) {
-                HistoryScreen(
-                    history = historyList,
-                    onStoryClick = { storyEntity ->
-                        viewModel.loadStoryFromHistory(storyEntity)
-                    },
-                    onClearHistory = { viewModel.clearHistory() },
-                    onDeleteStory = { storyEntity ->
-                        viewModel.deleteStory(storyEntity)
-                    },
-                    onUndoDelete = { storyId ->
-                        viewModel.undoDeleteStory(storyId)
                     }
-                )
+                }
             }
-
-            AccordionSection(
-                title = "Settings",
-                isOpen = selectedItem == 2,
-                onClick = { onSelectedItemChange(2) },
-                modifier = if (selectedItem == 2) Modifier.weight(1f) else Modifier
-            ) {
-                SettingsScreen(
-                    settings = userSettings,
-                    onSettingsChanged = { viewModel.updateSettings(it) }
+        ) {
+            railItems.forEachIndexed { index, label ->
+                NavigationRailItem(
+                    icon = {
+                        when (index) {
+                            0 -> Icon(Icons.Filled.Create, contentDescription = label)
+                            1 -> Icon(Icons.AutoMirrored.Filled.List, contentDescription = label)
+                            else -> Icon(Icons.Filled.Settings, contentDescription = label)
+                        }
+                    },
+                    label = { Text(label) },
+                    selected = selectedItem == index,
+                    colors = railItemColors,
+                    onClick = { onSelectedItemChange(index) }
                 )
             }
         }
 
-        // Divider
         VerticalDivider(
             thickness = 1.dp,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
         )
 
-        // Right column: Content Reader (2/3 width)
+        // Unboxed full-height sidebar pane with sticky header
+        Column(
+            modifier = Modifier
+                .width(leftPaneWidth)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.background)
+                .windowInsetsPadding(WindowInsets.statusBars)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = railItems.getOrElse(selectedItem) { "Create" },
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "蓮池故事機",
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFamily = com.example.lotuspondreader.theme.IansuiFontFamily
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+            ) {
+                when (selectedItem) {
+                    0 -> HomeScreen(
+                        plot = plot,
+                        onPlotChange = onPlotChange,
+                        skillLevel = skillLevel,
+                        onSkillLevelChange = onSkillLevelChange,
+                        length = length,
+                        onLengthChange = onLengthChange,
+                        requiredTerms = requiredTerms,
+                        onRequiredTermsChange = onRequiredTermsChange,
+                        uiState = uiState,
+                        onGenerate = {
+                            viewModel.generateStory(
+                                plot = plot,
+                                skillLevel = skillLevel,
+                                length = length.toIntOrNull() ?: 300,
+                                requiredTerms = requiredTerms
+                            )
+                        },
+                        selectedModel = userSettings.selectedModel,
+                        onClearForm = {
+                            viewModel.plot.value = ""
+                            viewModel.skillLevel.value = "A1 (Entry)"
+                            viewModel.length.value = "400"
+                            viewModel.requiredTerms.value = ""
+                            viewModel.resetUiState()
+                        },
+                        onResetError = { viewModel.resetUiState() },
+                        isGeneratingPrompt = isGeneratingPrompt,
+                        onSelectGenre = { genre -> viewModel.fetchGenrePrompt(genre) }
+                    )
+                    1 -> HistoryScreen(
+                        history = historyList,
+                        onStoryClick = { storyEntity ->
+                            viewModel.loadStoryFromHistory(storyEntity)
+                        },
+                        onClearHistory = { viewModel.clearHistory() },
+                        onDeleteStory = { storyEntity ->
+                            viewModel.deleteStory(storyEntity)
+                        },
+                        onUndoDelete = { storyId ->
+                            viewModel.undoDeleteStory(storyId)
+                        }
+                    )
+                    else -> SettingsScreen(
+                        settings = userSettings,
+                        onSettingsChanged = { viewModel.updateSettings(it) }
+                    )
+                }
+            }
+        }
+
+        VerticalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+        )
+
+        // Right column: Content Reader (remaining width)
         Box(
             modifier = Modifier
-                .weight(2f)
+                .weight(1f)
                 .fillMaxHeight()
                 .background(MaterialTheme.colorScheme.background)
         ) {
@@ -1273,80 +1346,98 @@ fun TwoColumnLayout(
                                 },
                                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                                     containerColor = MaterialTheme.colorScheme.background
-                                ),
-                                actions = {
-                                    if (userSettings.readerStyle == "paragraph") {
-                                        IconButton(onClick = {
-                                            if (currentPlayJob != null) {
-                                                onStopPlayback()
-                                            } else {
-                                                onPlayEntireStory(story, pcmPlayer)
-                                            }
-                                        }) {
-                                            if (generatingSpeechSentenceIndex != null) {
-                                                CircularProgressIndicator(
-                                                    modifier = Modifier.size(24.dp),
-                                                    strokeWidth = 2.dp,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                            } else {
-                                                Text(
-                                                    text = if (currentPlayJob != null) "⏹️" else "🔊",
-                                                    fontSize = 24.sp
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Box {
-                                        IconButton(onClick = { showSettingsMenu = true }) {
-                                            Icon(Icons.Filled.Settings, contentDescription = "Display Settings")
-                                        }
-                                        ReaderSettingsDropdown(
-                                            expanded = showSettingsMenu,
-                                            onDismissRequest = { showSettingsMenu = false },
-                                            userSettings = userSettings,
-                                            viewModel = viewModel,
-                                            showPinyinSession = showPinyinSession,
-                                            showZhuyinSession = showZhuyinSession,
-                                            showTranslationSession = showTranslationSession,
-                                            pinyinLoading = pinyinLoading,
-                                            zhuyinLoading = zhuyinLoading,
-                                            englishLoading = englishLoading,
-                                            onStopPlayback = { onStopPlayback() }
-                                        )
-                                    }
-                                }
+                                )
                             )
                         }
                     ) { innerReaderPadding ->
-                        StoryView(
-                            story = story,
-                            showPinyin = showPinyinSession,
-                            showZhuyin = showZhuyinSession,
-                            showTranslation = showTranslationSession,
-                            studyMode = userSettings.studyMode,
-                            fontSizePreference = userSettings.fontSizePreference,
-                            requiredTerms = termsList,
-                            readerStyle = userSettings.readerStyle,
-                            activePlayingSentenceIndex = activePlayingSentenceIndex,
-                            generatingSpeechSentenceIndex = generatingSpeechSentenceIndex,
-                            onPlayAudio = { textToSpeak -> 
-                                val sentenceIndex = story.sentences.indexOfFirst { it.mandarin == textToSpeak }
-                                if (sentenceIndex != -1) {
-                                    onPlaySingleSentence(textToSpeak, sentenceIndex, pcmPlayer)
-                                } else {
-                                    onPlaySingleSentence(textToSpeak, 0, pcmPlayer)
-                                }
-                            },
-                            onLookupWord = { word -> viewModel.lookupWord(word) },
-                            onPlayWordTts = onPlayWordTts,
-                            contentPadding = PaddingValues(
-                                start = 24.dp,
-                                end = 24.dp,
-                                top = innerReaderPadding.calculateTopPadding() + 16.dp,
-                                bottom = innerReaderPadding.calculateBottomPadding() + 16.dp
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            StoryView(
+                                story = story,
+                                showPinyin = showPinyinSession,
+                                showZhuyin = showZhuyinSession,
+                                showTranslation = showTranslationSession,
+                                studyMode = userSettings.studyMode,
+                                fontSizePreference = userSettings.fontSizePreference,
+                                requiredTerms = termsList,
+                                readerStyle = userSettings.readerStyle,
+                                activePlayingSentenceIndex = activePlayingSentenceIndex,
+                                generatingSpeechSentenceIndex = generatingSpeechSentenceIndex,
+                                onPlayAudio = { textToSpeak ->
+                                    val sentenceIndex = story.sentences.indexOfFirst { it.mandarin == textToSpeak }
+                                    if (sentenceIndex != -1) {
+                                        onPlaySingleSentence(textToSpeak, sentenceIndex, pcmPlayer)
+                                    } else {
+                                        onPlaySingleSentence(textToSpeak, 0, pcmPlayer)
+                                    }
+                                },
+                                onLookupWord = { word -> viewModel.lookupWord(word) },
+                                onPlayWordTts = onPlayWordTts,
+                                contentPadding = PaddingValues(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    top = innerReaderPadding.calculateTopPadding() + 12.dp,
+                                    bottom = innerReaderPadding.calculateBottomPadding() + 96.dp
+                                )
                             )
-                        )
+
+                            ReaderFloatingToolbar(
+                                showPinyin = showPinyinSession,
+                                showZhuyin = showZhuyinSession,
+                                showTranslation = showTranslationSession,
+                                studyMode = userSettings.studyMode,
+                                pinyinLoading = pinyinLoading,
+                                zhuyinLoading = zhuyinLoading,
+                                englishLoading = englishLoading,
+                                showPlayControl = userSettings.readerStyle == "paragraph",
+                                isPlaying = currentPlayJob != null,
+                                isGeneratingSpeech = generatingSpeechSentenceIndex != null,
+                                onTogglePinyin = {
+                                    val newValue = !showPinyinSession
+                                    viewModel.updateSettings(userSettings.copy(showPinyin = newValue))
+                                    if (newValue) viewModel.checkAndFetchMissing("pinyin")
+                                },
+                                onToggleZhuyin = {
+                                    val newValue = !showZhuyinSession
+                                    viewModel.updateSettings(userSettings.copy(showZhuyin = newValue))
+                                    if (newValue) viewModel.checkAndFetchMissing("zhuyin")
+                                },
+                                onToggleTranslation = {
+                                    val newValue = !showTranslationSession
+                                    viewModel.updateSettings(userSettings.copy(showTranslation = newValue))
+                                    if (newValue) viewModel.checkAndFetchMissing("english")
+                                },
+                                onToggleStudyMode = {
+                                    viewModel.updateSettings(userSettings.copy(studyMode = !userSettings.studyMode))
+                                },
+                                onTogglePlayStory = {
+                                    if (currentPlayJob != null) {
+                                        onStopPlayback()
+                                    } else {
+                                        onPlayEntireStory(story, pcmPlayer)
+                                    }
+                                },
+                                onOpenSettings = { showSettingsMenu = true },
+                                settingsOverlay = {
+                                    ReaderSettingsDropdown(
+                                        expanded = showSettingsMenu,
+                                        onDismissRequest = { showSettingsMenu = false },
+                                        userSettings = userSettings,
+                                        viewModel = viewModel,
+                                        showPinyinSession = showPinyinSession,
+                                        showZhuyinSession = showZhuyinSession,
+                                        showTranslationSession = showTranslationSession,
+                                        pinyinLoading = pinyinLoading,
+                                        zhuyinLoading = zhuyinLoading,
+                                        englishLoading = englishLoading,
+                                        onStopPlayback = { onStopPlayback() }
+                                    )
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .windowInsetsPadding(WindowInsets.navigationBars)
+                                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                            )
+                        }
                     }
                 }
                 else -> {
@@ -1358,26 +1449,34 @@ fun TwoColumnLayout(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Surface(
+                            modifier = Modifier.size(80.dp),
+                            shape = RoundedCornerShape(26.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "蓮",
+                                    fontFamily = com.example.lotuspondreader.theme.IansuiFontFamily,
+                                    fontSize = 40.sp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(20.dp))
                         Text(
-                            text = "🪷",
-                            style = MaterialTheme.typography.displayLarge
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = "Welcome to Lotus Pond Reader!",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontFamily = com.example.lotuspondreader.theme.LobsterFontFamily
-                            ),
-                            color = MaterialTheme.colorScheme.primary,
+                            text = "Welcome to Lotus Pond Reader",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(10.dp))
                         Text(
-                            text = "Fill out the form on the left to generate a new story, or select a story from your History.",
+                            text = "Fill out the form on the left to generate a new Taiwanese Mandarin story, or select a story from your History.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.widthIn(max = 480.dp)
+                            modifier = Modifier.widthIn(max = 460.dp)
                         )
                     }
                 }
@@ -1387,79 +1486,149 @@ fun TwoColumnLayout(
 }
 
 @Composable
-fun AccordionSection(
-    title: String,
-    isOpen: Boolean,
-    onClick: () -> Unit,
+private fun ReaderFloatingToolbar(
+    showPinyin: Boolean,
+    showZhuyin: Boolean,
+    showTranslation: Boolean,
+    studyMode: Boolean,
+    pinyinLoading: Boolean,
+    zhuyinLoading: Boolean,
+    englishLoading: Boolean,
+    showPlayControl: Boolean,
+    isPlaying: Boolean,
+    isGeneratingSpeech: Boolean,
+    onTogglePinyin: () -> Unit,
+    onToggleZhuyin: () -> Unit,
+    onToggleTranslation: () -> Unit,
+    onToggleStudyMode: () -> Unit,
+    onTogglePlayStory: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    settingsOverlay: @Composable () -> Unit = {}
 ) {
-    val rotationAngle by animateFloatAsState(if (isOpen) 180f else 0f)
-
-    if (isOpen) {
-        OutlinedCard(
-            modifier = modifier.fillMaxWidth(),
-            colors = CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    Surface(
+        modifier = modifier,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onClick)
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+            ToolbarTogglePill(
+                label = "Pinyin",
+                selected = showPinyin,
+                loading = pinyinLoading,
+                selectedContainer = MaterialTheme.colorScheme.primaryContainer,
+                selectedContent = MaterialTheme.colorScheme.onPrimaryContainer,
+                onClick = onTogglePinyin
+            )
+            ToolbarTogglePill(
+                label = "注音",
+                selected = showZhuyin,
+                loading = zhuyinLoading,
+                selectedContainer = MaterialTheme.colorScheme.primaryContainer,
+                selectedContent = MaterialTheme.colorScheme.onPrimaryContainer,
+                onClick = onToggleZhuyin
+            )
+            ToolbarTogglePill(
+                label = "EN",
+                selected = showTranslation,
+                loading = englishLoading,
+                selectedContainer = MaterialTheme.colorScheme.secondaryContainer,
+                selectedContent = MaterialTheme.colorScheme.onSecondaryContainer,
+                onClick = onToggleTranslation
+            )
+            ToolbarTogglePill(
+                label = "Study",
+                selected = studyMode,
+                loading = false,
+                selectedContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                selectedContent = MaterialTheme.colorScheme.onTertiaryContainer,
+                onClick = onToggleStudyMode
+            )
+            if (showPlayControl) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.clickable(onClick = onTogglePlayStory)
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = com.example.lotuspondreader.theme.LobsterFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Box(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isGeneratingSpeech) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Filled.Close else Icons.Filled.PlayArrow,
+                                contentDescription = if (isPlaying) "Stop playback" else "Play story",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            Box {
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.size(36.dp)
+                ) {
                     Icon(
-                        imageVector = Icons.Filled.ArrowDropDown,
-                        contentDescription = "Collapse",
-                        modifier = Modifier.rotate(rotationAngle)
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = "Display Settings",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                HorizontalDivider()
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    content()
-                }
+                settingsOverlay()
             }
         }
-    } else {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
+    }
+}
+
+@Composable
+private fun ToolbarTogglePill(
+    label: String,
+    selected: Boolean,
+    loading: Boolean,
+    selectedContainer: androidx.compose.ui.graphics.Color,
+    selectedContent: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    val containerColor = if (selected) selectedContainer else androidx.compose.ui.graphics.Color.Transparent
+    val contentColor = if (selected) selectedContent else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        shape = CircleShape,
+        color = containerColor,
+        contentColor = contentColor,
+        modifier = Modifier.clickable(enabled = !loading, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = com.example.lotuspondreader.theme.LobsterFontFamily,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Icon(
-                    imageVector = Icons.Filled.ArrowDropDown,
-                    contentDescription = "Expand",
-                    modifier = Modifier.rotate(rotationAngle)
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(12.dp),
+                    strokeWidth = 1.5.dp,
+                    color = contentColor
                 )
             }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1
+            )
         }
     }
 }

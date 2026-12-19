@@ -4,12 +4,19 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material.*
@@ -280,59 +287,85 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(36.dp))
-                    Spacer(modifier = Modifier.height(8.dp))
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(36.dp),
+                        indicatorColor = MaterialTheme.colors.primary,
+                        trackColor = MaterialTheme.colors.surface
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Syncing with phone...",
+                        text = "Syncing stories...",
                         style = MaterialTheme.typography.body2,
+                        color = MaterialTheme.colors.onBackground.copy(alpha = 0.8f),
                         textAlign = TextAlign.Center
                     )
                 }
             } else if (err != null) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "⚠️ Error",
-                        style = MaterialTheme.typography.title2,
+                        text = "Connection Issue",
+                        style = MaterialTheme.typography.title3,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colors.error
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = err,
-                        style = MaterialTheme.typography.body2,
+                        style = MaterialTheme.typography.caption1,
+                        color = MaterialTheme.colors.onBackground.copy(alpha = 0.85f),
                         textAlign = TextAlign.Center,
-                        maxLines = 3
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     CompactChip(
                         onClick = { fetchHistory() },
+                        colors = ChipDefaults.primaryChipColors(),
                         label = { Text("Retry") }
                     )
                 }
             } else if (list.isEmpty()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .background(MaterialTheme.colors.primaryVariant, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "蓮",
+                            fontFamily = WearIansuiFontFamily,
+                            fontSize = 18.sp,
+                            color = MaterialTheme.colors.onBackground
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "🪷 Lotus Pond",
-                        style = MaterialTheme.typography.title2,
-                        fontWeight = FontWeight.Bold
+                        text = "Lotus Pond",
+                        style = MaterialTheme.typography.title3,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colors.onBackground
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "No saved stories found.",
-                        style = MaterialTheme.typography.body2,
+                        text = "No saved stories yet.",
+                        style = MaterialTheme.typography.caption1,
+                        color = MaterialTheme.colors.onBackground.copy(alpha = 0.72f),
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Chip(
                         onClick = { generateStory() },
-                        label = { Text("Generate Story", textAlign = TextAlign.Center) },
+                        shape = CircleShape,
+                        label = { Text("New Story", textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold) },
                         colors = ChipDefaults.primaryChipColors()
                     )
                 }
@@ -344,37 +377,85 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
 
     @Composable
     fun StoryListScreen(list: List<HistoryItem>) {
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = homeListState,
-            contentPadding = PaddingValues(top = 28.dp, bottom = 28.dp, start = 12.dp, end = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Scaffold(
+            timeText = { TimeText() },
+            positionIndicator = { PositionIndicator(scalingLazyListState = homeListState) }
         ) {
-            item {
-                Text(
-                    text = "🪷 Lotus Pond",
-                    style = MaterialTheme.typography.title2,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            }
+            ScalingLazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = homeListState,
+                contentPadding = PaddingValues(top = 30.dp, bottom = 30.dp, start = 12.dp, end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                item {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(MaterialTheme.colors.primaryVariant, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "蓮",
+                                fontFamily = WearIansuiFontFamily,
+                                fontSize = 15.sp,
+                                color = MaterialTheme.colors.onBackground
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Lotus Pond",
+                            style = MaterialTheme.typography.title3,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colors.onBackground
+                        )
+                    }
+                }
 
-            item {
-                Chip(
-                    onClick = { generateStory() },
-                    label = { Text("➕ Generate New", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                )
-            }
+                item {
+                    Chip(
+                        onClick = { generateStory() },
+                        shape = CircleShape,
+                        label = {
+                            Text(
+                                text = "+ New Story",
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        },
+                        colors = ChipDefaults.primaryChipColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 4.dp)
+                    )
+                }
 
-            items(list) { item ->
-                Chip(
-                    onClick = { selectedStory.value = item },
-                    label = { Text(item.title, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
-                    colors = ChipDefaults.primaryChipColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                items(list) { item ->
+                    Chip(
+                        onClick = { selectedStory.value = item },
+                        shape = RoundedCornerShape(22.dp),
+                        label = {
+                            Text(
+                                text = item.title,
+                                fontFamily = WearIansuiFontFamily,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Start
+                            )
+                        },
+                        colors = ChipDefaults.secondaryChipColors(
+                            backgroundColor = MaterialTheme.colors.surface,
+                            contentColor = MaterialTheme.colors.onSurface
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
@@ -390,30 +471,44 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
             readingListState.scrollToItem(0, 0)
         }
 
-        ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            state = readingListState,
-            contentPadding = PaddingValues(top = 28.dp, bottom = 48.dp, start = 16.dp, end = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            autoCentering = null
+        Scaffold(
+            timeText = { TimeText() },
+            positionIndicator = { PositionIndicator(scalingLazyListState = readingListState) }
         ) {
-            item {
-                Text(
-                    text = story.title,
-                    style = MaterialTheme.typography.title2,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-            }
+            ScalingLazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = readingListState,
+                contentPadding = PaddingValues(top = 30.dp, bottom = 52.dp, start = 18.dp, end = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                autoCentering = null
+            ) {
+                item {
+                    Text(
+                        text = story.title,
+                        style = MaterialTheme.typography.title2.copy(
+                            fontFamily = WearIansuiFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            lineHeight = 24.sp
+                        ),
+                        color = MaterialTheme.colors.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                }
 
-            item {
-                Text(
-                    text = textContent,
-                    style = MaterialTheme.typography.body1.copy(lineHeight = 26.sp),
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                item {
+                    Text(
+                        text = textContent,
+                        style = MaterialTheme.typography.body1.copy(
+                            fontFamily = WearIansuiFontFamily,
+                            fontSize = 17.sp,
+                            lineHeight = 28.sp
+                        ),
+                        color = MaterialTheme.colors.onBackground,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
     }
@@ -442,22 +537,26 @@ class MainActivity : ComponentActivity(), MessageClient.OnMessageReceivedListene
     }
 }
 
+val WearIansuiFontFamily = FontFamily(
+    Font(R.font.iansui, FontWeight.Normal)
+)
+
 @Composable
 fun WearAppTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colors = Colors(
-            primary = androidx.compose.ui.graphics.Color(0xFF80CBC4), // Teal
-            primaryVariant = androidx.compose.ui.graphics.Color(0xFF00796B),
-            secondary = androidx.compose.ui.graphics.Color(0xFFFFB74D), // Orange
-            secondaryVariant = androidx.compose.ui.graphics.Color(0xFFF57C00),
-            background = androidx.compose.ui.graphics.Color.Black,
-            surface = androidx.compose.ui.graphics.Color(0xFF263238),
-            error = androidx.compose.ui.graphics.Color(0xFFEF5350),
-            onPrimary = androidx.compose.ui.graphics.Color.Black,
-            onSecondary = androidx.compose.ui.graphics.Color.Black,
-            onBackground = androidx.compose.ui.graphics.Color.White,
-            onSurface = androidx.compose.ui.graphics.Color.White,
-            onError = androidx.compose.ui.graphics.Color.Black
+            primary = Color(0xFFFFB1C5),           // Kaohsiung Lotus Dusk rose
+            primaryVariant = Color(0xFF7F2945),    // Lotus container dusk
+            secondary = Color(0xFFA2D2B8),         // Pond jade accent
+            secondaryVariant = Color(0xFF23523D),  // Pond jade container
+            background = Color.Black,
+            surface = Color(0xFF241C1F),           // Dusk surface container
+            error = Color(0xFFFFB4AB),
+            onPrimary = Color(0xFF5F112C),
+            onSecondary = Color(0xFF0B3826),
+            onBackground = Color(0xFFF3E8EA),
+            onSurface = Color(0xFFF3E8EA),
+            onError = Color(0xFF690005)
         ),
         content = content
     )
